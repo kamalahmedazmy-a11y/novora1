@@ -14,4 +14,8 @@ const leaveRequestSchema = new mongoose.Schema({
     reviewedAt: { type: Date, default: null },
 }, { timestamps: true });
 
+// Admin lists by school (+status) and teachers list their own, newest first
+leaveRequestSchema.index({ schoolId: 1, status: 1, createdAt: -1 });
+leaveRequestSchema.index({ schoolId: 1, requesterId: 1, createdAt: -1 });
+
 export default mongoose.model('LeaveRequest', leaveRequestSchema);

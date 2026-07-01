@@ -39,6 +39,9 @@ const progressSchema = new mongoose.Schema({
 
 // A user has exactly one progress record per chapter
 progressSchema.index({ userId: 1, chapterId: 1 }, { unique: true });
+// Ranking / class dashboards aggregate progress per classroom and per user
+progressSchema.index({ schoolId: 1, classroomId: 1 });
+progressSchema.index({ schoolId: 1, userId: 1 });
 
 const Progress = mongoose.model('Progress', progressSchema);
 

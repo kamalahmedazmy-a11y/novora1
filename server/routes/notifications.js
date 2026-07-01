@@ -12,6 +12,22 @@ router.get('/', async (req, res) => {
         const limit = Math.min(Number(req.query.limit) || 20, 50);
         const query = { recipientId: req.user._id };
         if (req.query.unread === '1') query.readAt = null;
+
+        // Opt-in pagination via ?page. The existing { items, unreadCount } shape
+        // is preserved exactly; pagination metadata is only added when ?page is
+        // present, so current callers are unaffected.
+        if (req.query.page !== undefined) {
+            const rawPage = parseInt(req.query.page, 10);
+            const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+            const [items, unreadCount, total] = await Promise.all([
+                Notification.find(query).sort({ createdAt: -1 })
+                    .skip((page - 1) * limit).limit(limit).lean(),
+                Notification.countDocuments({ recipientId: req.user._id, readAt: null }),
+                Notification.countDocuments({ ...query }),
+            ]);
+            return res.json({ items, unreadCount, total, page, limit, pages: Math.ceil(total / limit) });
+        }
+
         const [items, unreadCount] = await Promise.all([
             Notification.find(query).sort({ createdAt: -1 }).limit(limit).lean(),
             Notification.countDocuments({ recipientId: req.user._id, readAt: null }),

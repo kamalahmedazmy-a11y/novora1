@@ -38,6 +38,12 @@ const attendanceSchema = new mongoose.Schema({
 
 // Ensure a student only has one attendance entry per classroom per day
 attendanceSchema.index({ classroomId: 1, studentId: 1, date: 1 }, { unique: true });
+// Date-sorted school-wide attendance listings / reports
+attendanceSchema.index({ schoolId: 1, date: -1 });
+// Per-student attendance history (most recent first)
+attendanceSchema.index({ schoolId: 1, studentId: 1, date: -1 });
+// Daily roster for a classroom
+attendanceSchema.index({ schoolId: 1, classroomId: 1, date: -1 });
 
 const Attendance = mongoose.model('Attendance', attendanceSchema);
 

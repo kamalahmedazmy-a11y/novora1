@@ -23,4 +23,7 @@ const busRouteSchema = new mongoose.Schema({
     isActive: { type: Boolean, default: true }
 }, { timestamps: true });
 
+// Supervisors fetch their assigned route by schoolId + supervisorId
+busRouteSchema.index({ schoolId: 1, supervisorId: 1 });
+
 export default mongoose.model('BusRoute', busRouteSchema);

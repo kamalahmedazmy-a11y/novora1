@@ -29,5 +29,8 @@ const busRideSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 busRideSchema.index({ studentId: 1, date: 1 }, { unique: true });
+// Daily ride lists are queried per-school per-date, and per-route per-date
+busRideSchema.index({ schoolId: 1, date: 1 });
+busRideSchema.index({ schoolId: 1, routeId: 1, date: 1 });
 
 export default mongoose.model('BusRide', busRideSchema);

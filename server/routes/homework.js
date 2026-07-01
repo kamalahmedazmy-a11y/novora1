@@ -5,6 +5,7 @@ import protect from '../middleware/authMiddleware.js';
 import { allowRoles } from '../middleware/roleMiddleware.js';
 import { notifyUsers } from '../utils/notify.js';
 import { schoolOf } from '../utils/requestContext.js';
+import { isPaginated } from '../utils/paginate.js';
 
 const router = express.Router();
 router.use(protect);
@@ -58,6 +59,23 @@ router.get('/', async (req, res) => {
         } else {
             // admin / super_admin — all in school, optional classroom filter
             if (req.query.classroomId) query.classroomId = req.query.classroomId;
+        }
+
+        // Opt-in pagination; otherwise the original capped-100 raw array.
+        if (isPaginated(req.query)) {
+            const rawPage = parseInt(req.query.page, 10);
+            const rawLimit = parseInt(req.query.limit, 10);
+            const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+            let limit = Number.isFinite(rawLimit) ? rawLimit : 20;
+            limit = Math.min(Math.max(limit, 1), 100);
+            const total = await Homework.countDocuments({ ...query });
+            const items = await Homework.find(query)
+                .sort({ dueDate: 1 }).skip((page - 1) * limit).limit(limit)
+                .populate('classroomId', 'name')
+                .populate('subjectId', 'title')
+                .populate('teacherId', 'name')
+                .lean();
+            return res.json({ items, total, page, limit, pages: Math.ceil(total / limit) });
         }
 
         const list = await Homework.find(query)

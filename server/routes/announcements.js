@@ -4,6 +4,7 @@ import protect from '../middleware/authMiddleware.js';
 import { allowRoles } from '../middleware/roleMiddleware.js';
 import { notifyRole } from '../utils/notify.js';
 import { schoolOf } from '../utils/requestContext.js';
+import { isPaginated } from '../utils/paginate.js';
 
 const router = express.Router();
 router.use(protect);
@@ -37,6 +38,20 @@ router.get('/', async (req, res) => {
             const aud = role === 'teacher' ? 'teachers' : role === 'parent' ? 'parents' : 'students';
             query.audience = { $in: ['all', aud] };
         }
+        // Opt-in pagination; otherwise the original capped-50 raw array.
+        if (isPaginated(req.query)) {
+            const rawPage = parseInt(req.query.page, 10);
+            const rawLimit = parseInt(req.query.limit, 10);
+            const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+            let limit = Number.isFinite(rawLimit) ? rawLimit : 20;
+            limit = Math.min(Math.max(limit, 1), 100);
+            const total = await Announcement.countDocuments({ ...query });
+            const items = await Announcement.find(query).sort({ pinned: -1, createdAt: -1 })
+                .skip((page - 1) * limit).limit(limit)
+                .populate('authorId', 'name').lean();
+            return res.json({ items, total, page, limit, pages: Math.ceil(total / limit) });
+        }
+
         const list = await Announcement.find(query).sort({ pinned: -1, createdAt: -1 }).limit(50)
             .populate('authorId', 'name').lean();
         res.json(list);

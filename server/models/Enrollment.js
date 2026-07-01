@@ -35,6 +35,9 @@ const enrollmentSchema = new mongoose.Schema({
 
 // A student can only be enrolled in one classroom per academic year
 enrollmentSchema.index({ studentId: 1, academicYearId: 1 }, { unique: true });
+// Active enrollments per student, and class rosters
+enrollmentSchema.index({ schoolId: 1, studentId: 1, status: 1 });
+enrollmentSchema.index({ schoolId: 1, classroomId: 1, status: 1 });
 
 const Enrollment = mongoose.model('Enrollment', enrollmentSchema);
 

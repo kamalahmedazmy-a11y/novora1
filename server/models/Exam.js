@@ -50,6 +50,11 @@ const examSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
+// Exams looked up by chapter (chapter view / progress) and by teacher's classroom lists
+examSchema.index({ schoolId: 1, chapterId: 1 });
+examSchema.index({ schoolId: 1, classroomId: 1 });
+examSchema.index({ schoolId: 1, teacherId: 1 });
+
 const Exam = mongoose.model('Exam', examSchema);
 
 export default Exam;

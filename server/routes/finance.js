@@ -6,6 +6,7 @@ import Classroom from '../models/Classroom.js';
 import protect from '../middleware/authMiddleware.js';
 import { allowRoles } from '../middleware/roleMiddleware.js';
 import { schoolOf } from '../utils/requestContext.js';
+import { isPaginated } from '../utils/paginate.js';
 
 const router = express.Router();
 router.use(protect);
@@ -112,8 +113,25 @@ router.get('/invoices', async (req, res) => {
             return res.status(403).json({ message: 'Access denied: insufficient permissions' });
         }
 
-        const list = await Invoice.find(query).sort({ dueDate: 1, createdAt: -1 })
-            .populate('studentId', 'name').lean();
+        // Opt-in pagination. Preserves the .lean() shape, populate, sort and
+        // the on-read overdue reconciliation.
+        const paginated = isPaginated(req.query);
+        let page = 1;
+        let limit = 20;
+        let total = 0;
+        if (paginated) {
+            const rawPage = parseInt(req.query.page, 10);
+            const rawLimit = parseInt(req.query.limit, 10);
+            page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+            limit = Number.isFinite(rawLimit) ? rawLimit : 20;
+            limit = Math.min(Math.max(limit, 1), 100);
+            total = await Invoice.countDocuments({ ...query });
+        }
+
+        let listQuery = Invoice.find(query).sort({ dueDate: 1, createdAt: -1 })
+            .populate('studentId', 'name');
+        if (paginated) listQuery = listQuery.skip((page - 1) * limit).limit(limit);
+        const list = await listQuery.lean();
 
         const now = new Date();
         const overdueIds = [];
@@ -127,6 +145,9 @@ router.get('/invoices', async (req, res) => {
             await Invoice.updateMany({ _id: { $in: overdueIds } }, { $set: { status: 'overdue' } });
         }
 
+        if (paginated) {
+            return res.json({ items: list, total, page, limit, pages: Math.ceil(total / limit) });
+        }
         res.json(list);
     } catch (e) { res.status(500).json({ message: e.message }); }
 });

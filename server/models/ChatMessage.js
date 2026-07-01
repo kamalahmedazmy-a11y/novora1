@@ -13,5 +13,7 @@ const chatMessageSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 chatMessageSchema.index({ schoolId: 1, fromId: 1, toId: 1, createdAt: 1 });
+// Inbox queries: messages addressed to a user, newest first (+ unread counts)
+chatMessageSchema.index({ schoolId: 1, toId: 1, createdAt: -1 });
 
 export default mongoose.model('ChatMessage', chatMessageSchema);

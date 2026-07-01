@@ -40,6 +40,9 @@ const examAttemptSchema = new mongoose.Schema({
 
 // Compound index for lookup by user and exam
 examAttemptSchema.index({ userId: 1, examId: 1 });
+// Tenant-scoped lookups: all attempts for an exam, and a user's recent attempts
+examAttemptSchema.index({ schoolId: 1, examId: 1 });
+examAttemptSchema.index({ schoolId: 1, userId: 1, takenAt: -1 });
 
 const ExamAttempt = mongoose.model('ExamAttempt', examAttemptSchema);
 

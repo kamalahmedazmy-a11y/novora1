@@ -52,6 +52,9 @@ scheduleSchema.index({ schoolId: 1, teacherId: 1, dayOfWeek: 1, startTime: 1 }, 
 // A classroom also cannot have two classes scheduled at the same day & time
 scheduleSchema.index({ schoolId: 1, classroomId: 1, dayOfWeek: 1, startTime: 1 }, { unique: true });
 
+// Staffing/coverage views scan a whole day's slots for the school
+scheduleSchema.index({ schoolId: 1, dayOfWeek: 1 });
+
 const Schedule = mongoose.model('Schedule', scheduleSchema);
 
 export default Schedule;

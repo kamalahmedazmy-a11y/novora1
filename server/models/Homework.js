@@ -37,6 +37,9 @@ const homeworkSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
+// Homework is listed per classroom, ordered by due date
+homeworkSchema.index({ schoolId: 1, classroomId: 1, dueDate: 1 });
+
 const Homework = mongoose.model('Homework', homeworkSchema);
 
 export default Homework;

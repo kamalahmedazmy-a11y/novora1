@@ -48,6 +48,10 @@ const taskSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
+// Task lists filtered by teacher and/or status, newest first
+taskSchema.index({ schoolId: 1, teacherId: 1, status: 1 });
+taskSchema.index({ schoolId: 1, createdAt: -1 });
+
 const Task = mongoose.model('Task', taskSchema);
 
 export default Task;

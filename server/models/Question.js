@@ -31,6 +31,9 @@ const questionSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
+// Questions are always fetched per-exam, ordered
+questionSchema.index({ schoolId: 1, examId: 1, order: 1 });
+
 const Question = mongoose.model('Question', questionSchema);
 
 export default Question;

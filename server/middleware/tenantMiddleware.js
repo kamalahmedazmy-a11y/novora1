@@ -36,11 +36,14 @@ export const tenantPlugin = (schema) => {
     schema.pre('deleteOne', applyTenantFilter);
     schema.pre('deleteMany', applyTenantFilter);
 
-    schema.pre('save', function(next) {
+    // NOTE: Mongoose 9's document middleware is promise/sync-style and is NOT
+    // passed a `next` callback (only query middleware still gets one). A sync
+    // hook that returns undefined is the correct form here — calling next()
+    // would throw "next is not a function".
+    schema.pre('save', function() {
         const store = tenantLocalStorage.getStore();
         if (store && store.schoolId && !this.schoolId) {
             this.schoolId = store.schoolId;
         }
-        next();
     });
 };

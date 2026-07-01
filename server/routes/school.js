@@ -9,6 +9,7 @@ import Subject from '../models/Subject.js';
 import Attendance from '../models/Attendance.js';
 import protect from '../middleware/authMiddleware.js';
 import { allowRoles } from '../middleware/roleMiddleware.js';
+import { paginate, isPaginated } from '../utils/paginate.js';
 
 const router = express.Router();
 
@@ -29,6 +30,13 @@ router.get('/users', async (req, res) => {
         
         if (role) {
             query.role = role;
+        }
+
+        // Opt-in pagination: ?page/?limit returns the envelope; otherwise the
+        // raw array exactly as before.
+        if (isPaginated(req.query)) {
+            const result = await paginate(User, query, req.query, { select: '-password' });
+            return res.json(result);
         }
 
         const users = await User.find(query).select('-password');
@@ -123,11 +131,14 @@ router.patch('/users/:id', async (req, res) => {
 // @access  Private (school_admin)
 router.delete('/users/:id', async (req, res) => {
     try {
-        const result = await User.deleteOne({ _id: req.params.id, schoolId: req.user.schoolId });
+        // Soft delete: the tenant plugin already scopes by schoolId.
+        const doc = await User.findOne({ _id: req.params.id });
 
-        if (result.deletedCount === 0) {
+        if (!doc) {
             return res.status(404).json({ message: 'User not found in this school' });
         }
+
+        await doc.softDelete();
 
         res.json({ message: 'User removed successfully' });
     } catch (error) {
@@ -400,10 +411,12 @@ router.patch('/subjects/:id', async (req, res) => {
 // @access  Private (school_admin)
 router.delete('/subjects/:id', async (req, res) => {
     try {
-        const result = await Subject.deleteOne({ _id: req.params.id, schoolId: req.user.schoolId });
-        if (result.deletedCount === 0) {
+        // Soft delete: the tenant plugin already scopes by schoolId.
+        const doc = await Subject.findOne({ _id: req.params.id });
+        if (!doc) {
             return res.status(404).json({ message: 'Subject not found' });
         }
+        await doc.softDelete();
         res.json({ message: 'Subject deleted successfully' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -430,6 +443,21 @@ router.get('/reports/attendance', async (req, res) => {
             query.date = {};
             if (startDate) query.date.$gte = new Date(startDate);
             if (endDate) query.date.$lte = new Date(endDate);
+        }
+
+        const populate = [
+            { path: 'studentId', select: 'name email' },
+            { path: 'classroomId', select: 'name' },
+            { path: 'takenBy', select: 'name' },
+        ];
+
+        // Opt-in pagination preserves the same populates and date sort.
+        if (isPaginated(req.query)) {
+            const result = await paginate(Attendance, query, req.query, {
+                sort: { date: -1 },
+                populate,
+            });
+            return res.json(result);
         }
 
         const attendance = await Attendance.find(query)

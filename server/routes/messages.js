@@ -56,7 +56,7 @@ router.get('/contacts', async (req, res) => {
 router.get('/', async (req, res) => {
     try {
         const me = req.user._id;
-        const rows = await ChatMessage.aggregate([
+        const basePipeline = [
             { $match: { schoolId: oid(req.user.schoolId), $or: [{ fromId: oid(me) }, { toId: oid(me) }] } },
             { $sort: { createdAt: -1 } },
             { $addFields: { other: { $cond: [{ $eq: ['$fromId', oid(me)] }, '$toId', '$fromId'] } } },
@@ -71,7 +71,29 @@ router.get('/', async (req, res) => {
             { $unwind: '$u' },
             { $project: { contactId: '$_id', _id: 0, name: '$u.name', role: '$u.role', lastBody: 1, lastAt: 1, unread: 1, mine: { $eq: ['$lastFrom', oid(me)] } } },
             { $sort: { lastAt: -1 } },
-        ]);
+        ];
+
+        // Opt-in pagination over the grouped conversation list.
+        const paginated = req.query.page !== undefined || req.query.limit !== undefined;
+        if (paginated) {
+            const rawPage = parseInt(req.query.page, 10);
+            const rawLimit = parseInt(req.query.limit, 10);
+            const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+            let limit = Number.isFinite(rawLimit) ? rawLimit : 20;
+            limit = Math.min(Math.max(limit, 1), 100);
+            const [out] = await ChatMessage.aggregate([
+                ...basePipeline,
+                { $facet: {
+                    items: [{ $skip: (page - 1) * limit }, { $limit: limit }],
+                    totalCount: [{ $count: 'count' }],
+                } },
+            ]);
+            const items = out?.items || [];
+            const total = out?.totalCount?.[0]?.count || 0;
+            return res.json({ items, total, page, limit, pages: Math.ceil(total / limit) });
+        }
+
+        const rows = await ChatMessage.aggregate(basePipeline);
         res.json(rows);
     } catch (e) { res.status(500).json({ message: e.message }); }
 });
@@ -81,10 +103,34 @@ router.get('/:userId', async (req, res) => {
     try {
         const me = req.user._id;
         const other = req.params.userId;
-        const thread = await ChatMessage.find({
+        const threadFilter = {
             schoolId: req.user.schoolId,
             $or: [{ fromId: me, toId: other }, { fromId: other, toId: me }],
-        }).sort({ createdAt: 1 }).populate('attachmentId', 'originalName').lean();
+        };
+
+        // Opt-in pagination: ?page/?limit returns the { items, total, page,
+        // limit, pages } envelope; otherwise the original raw array. Read-marking
+        // their→me messages happens regardless.
+        const paginated = req.query.page !== undefined || req.query.limit !== undefined;
+        if (paginated) {
+            const rawPage = parseInt(req.query.page, 10);
+            const rawLimit = parseInt(req.query.limit, 10);
+            const page = Number.isFinite(rawPage) && rawPage >= 1 ? rawPage : 1;
+            let limit = Number.isFinite(rawLimit) ? rawLimit : 20;
+            limit = Math.min(Math.max(limit, 1), 100);
+            const total = await ChatMessage.countDocuments({ ...threadFilter });
+            const rows = await ChatMessage.find(threadFilter).sort({ createdAt: 1 })
+                .skip((page - 1) * limit).limit(limit)
+                .populate('attachmentId', 'originalName').lean();
+            await ChatMessage.updateMany({ schoolId: req.user.schoolId, fromId: other, toId: me, readAt: null }, { readAt: new Date() });
+            return res.json({
+                items: rows.map(m => ({ ...m, mine: String(m.fromId) === String(me) })),
+                total, page, limit, pages: Math.ceil(total / limit),
+            });
+        }
+
+        const thread = await ChatMessage.find(threadFilter)
+            .sort({ createdAt: 1 }).populate('attachmentId', 'originalName').lean();
         await ChatMessage.updateMany({ schoolId: req.user.schoolId, fromId: other, toId: me, readAt: null }, { readAt: new Date() });
         res.json(thread.map(m => ({ ...m, mine: String(m.fromId) === String(me) })));
     } catch (e) { res.status(500).json({ message: e.message }); }
