@@ -18,6 +18,7 @@ import SchoolDashboard from './pages/school/SchoolDashboard';
 import TeacherDashboard from './pages/teacher/TeacherDashboard';
 import ParentDashboard from './pages/parent/ParentDashboard';
 import BusSupervisorDashboard from './pages/bus/BusSupervisorDashboard';
+import OnboardingWizard from './pages/onboarding/OnboardingWizard';
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
@@ -76,6 +77,18 @@ function App() {
                 <PrivateRoute>
                   <RoleGuard allowedRoles={['super_admin']}>
                     <AdminDashboard />
+                  </RoleGuard>
+                </PrivateRoute>
+              }
+            />
+
+            {/* School onboarding wizard (school_admin) */}
+            <Route
+              path="/onboarding"
+              element={
+                <PrivateRoute>
+                  <RoleGuard allowedRoles={['school_admin']}>
+                    <OnboardingWizard />
                   </RoleGuard>
                 </PrivateRoute>
               }

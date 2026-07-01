@@ -2,6 +2,21 @@
 
 All notable changes to Novora are documented here.
 
+## [Phase 4] — Commercial Layer (الطبقة التجارية)
+
+Branch: `feat/phase-1`. Gate: **71 tests green** (9 new API-level E2E for billing/gating/analytics/MRR), `vite build` succeeds. Real payment-provider wiring is deferred to Phase 3; this phase builds the provider-agnostic commercial structure with a clean Stripe seam.
+
+### Added
+- **Subscriptions & billing (4.1):** `Subscription` model + `server/routes/billing.js` — `GET /plans`, `GET/POST /subscription`, `POST /subscribe`, `POST /cancel`, and a **public** `POST /webhook` that idempotently syncs status (`invoice.paid`→active+extend, `invoice.payment_failed`→past_due, `subscription.deleted`→canceled). School-scoped and authorization-checked. `server/config/plans.js` is the single source of truth (free $0 / basic $29 / premium $99 + feature sets).
+- **Feature gating (4.2):** `server/middleware/planGuard.js` `requireFeature(key)` — 403s when the school's plan/status doesn't include a feature; wired into `POST /api/teacher/exams` (exams require basic+).
+- **Enhanced super admin (4.4):** `GET /api/admin/overview` (MRR, school/user counts, per-plan counts); `AdminDashboard` shows metrics + per-school plan/status and can change a school's plan.
+- **Analytics & reports (4.6):** `server/routes/analytics.js` — `/summary` (attendance rate, avg exam score, finance), `/attendance` (per-class + per-month), and `/export.xlsx` (SheetJS). A Reports/Analytics tab in the school dashboard with KPI cards, a lightweight bar chart, and Excel download.
+- **Onboarding wizard (4.3):** `src/pages/onboarding/OnboardingWizard.jsx` (+ `/onboarding` route) — profile → import students (Excel via SheetJS) → add teachers → done, reusing `/api/import/users`, `/api/school/settings`, `/api/school/academic-years`.
+- **White-labeling (4.5):** `SchoolContext` applies each school's `brandColor` (CSS custom properties) + `logoUrl`, resetting to the default theme when absent.
+
+### Schema
+- `School` gains `subscriptionStatus`, `trialEndsAt`, `brandColor` (mirrors of the authoritative `Subscription`).
+
 ## [Phase 2] — Completing the UIs (إكمال الواجهات)
 
 Branch: `feat/phase-1`. Gate: **62 tests green** (55 Phase 1 + 7 new API-level E2E covering every Phase 2 feature across roles), `vite build` succeeds, and the three role dashboards have no leftover hardcoded English.

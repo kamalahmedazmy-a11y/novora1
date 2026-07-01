@@ -85,6 +85,7 @@ export const dictionaries = {
         classes: 'Classes & Enrolling',
         schedule: 'Class Schedule',
         reports: 'Performance Reports',
+        analytics: 'Analytics',
       },
       overview: {
         title: 'Live Class Overview',
@@ -181,6 +182,45 @@ export const dictionaries = {
       hw: {
         nav: 'Homework', list: 'Assigned homework', class: 'Class', subject: 'Subject', teacher: 'Teacher',
         title: 'Title', due: 'Due date', none: 'No homework.',
+      },
+      analytics: {
+        title: 'Analytics & Reports',
+        students: 'Students', teachers: 'Teachers',
+        attendanceRate: 'Attendance rate', avgScore: 'Avg exam score',
+        collected: 'Collected', outstanding: 'Outstanding', invoiced: 'Invoiced', overdue: 'Overdue',
+        examPassRate: 'Exam pass rate',
+        attendanceByClass: 'Attendance by class', finance: 'Finance summary',
+        downloadExcel: 'Download Excel', downloadFail: 'Download failed', noData: 'No data for this range.',
+      },
+    },
+
+    onboarding: {
+      title: 'School Setup',
+      skip: 'Skip to dashboard',
+      next: 'Next', back: 'Back', add: 'Add', import: 'Import', or: 'or',
+      chooseFile: 'Choose .xlsx / .csv file', rowsDetected: 'rows detected',
+      name: 'Name', email: 'Email', class: 'Class',
+      created: 'created', skipped: 'skipped', issues: 'issues',
+      err: 'Something went wrong', readFail: 'Could not read file',
+      step: { profile: 'Profile', students: 'Students', teachers: 'Teachers', done: 'Done' },
+      profile: {
+        title: 'School profile',
+        sub: 'Set your school name, logo and current academic year.',
+        name: 'School name', logo: 'Logo URL (optional)', year: 'Academic year label',
+      },
+      students: {
+        title: 'Import students',
+        sub: 'Upload a spreadsheet of students to create their accounts.',
+        hint: 'Columns: name, email (required). Optional: className. Default password: Welcome123!',
+      },
+      teachers: {
+        title: 'Add teachers',
+        sub: 'Add teachers one by one, or upload a spreadsheet.',
+      },
+      done: {
+        title: 'You are all set!',
+        sub: 'Your school is configured. You can refine everything from the dashboard.',
+        cta: 'Go to dashboard',
       },
     },
 
@@ -389,6 +429,7 @@ export const dictionaries = {
         classes: 'الفصول والتسجيل',
         schedule: 'جدول الحصص',
         reports: 'تقارير الأداء',
+        analytics: 'التحليلات',
       },
       overview: {
         title: 'نظرة مباشرة على الفصول',
@@ -485,6 +526,45 @@ export const dictionaries = {
       hw: {
         nav: 'الواجبات', list: 'الواجبات المسندة', class: 'الفصل', subject: 'المادة', teacher: 'المعلم',
         title: 'العنوان', due: 'تاريخ التسليم', none: 'لا توجد واجبات.',
+      },
+      analytics: {
+        title: 'التحليلات والتقارير',
+        students: 'الطلاب', teachers: 'المعلمون',
+        attendanceRate: 'نسبة الحضور', avgScore: 'متوسط الدرجات',
+        collected: 'المحصّل', outstanding: 'المتبقّي', invoiced: 'إجمالي الفواتير', overdue: 'متأخرة',
+        examPassRate: 'نسبة النجاح',
+        attendanceByClass: 'الحضور حسب الفصل', finance: 'ملخص مالي',
+        downloadExcel: 'تحميل Excel', downloadFail: 'فشل التحميل', noData: 'لا توجد بيانات لهذه الفترة.',
+      },
+    },
+
+    onboarding: {
+      title: 'إعداد المدرسة',
+      skip: 'تخطٍّ إلى اللوحة',
+      next: 'التالي', back: 'السابق', add: 'إضافة', import: 'استيراد', or: 'أو',
+      chooseFile: 'اختر ملف .xlsx / .csv', rowsDetected: 'صف تم اكتشافه',
+      name: 'الاسم', email: 'البريد', class: 'الفصل',
+      created: 'تم إنشاؤه', skipped: 'تم تخطّيه', issues: 'ملاحظات',
+      err: 'حدث خطأ ما', readFail: 'تعذّر قراءة الملف',
+      step: { profile: 'الملف', students: 'الطلاب', teachers: 'المعلمون', done: 'تم' },
+      profile: {
+        title: 'ملف المدرسة',
+        sub: 'حدّد اسم مدرستك وشعارها والعام الدراسي الحالي.',
+        name: 'اسم المدرسة', logo: 'رابط الشعار (اختياري)', year: 'مسمّى العام الدراسي',
+      },
+      students: {
+        title: 'استيراد الطلاب',
+        sub: 'ارفع ملفاً بالطلاب لإنشاء حساباتهم.',
+        hint: 'الأعمدة: name، email (مطلوبة). اختياري: className. كلمة المرور الافتراضية: Welcome123!',
+      },
+      teachers: {
+        title: 'إضافة المعلمين',
+        sub: 'أضف المعلمين واحداً واحداً، أو ارفع ملفاً.',
+      },
+      done: {
+        title: 'اكتمل الإعداد!',
+        sub: 'تم تهيئة مدرستك. يمكنك ضبط كل شيء من اللوحة.',
+        cta: 'الذهاب إلى اللوحة',
       },
     },
 

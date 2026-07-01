@@ -11,6 +11,7 @@ import { notifyUsers } from '../utils/notify.js';
 import protect from '../middleware/authMiddleware.js';
 import { allowRoles } from '../middleware/roleMiddleware.js';
 import { requireScheduleOwnership } from '../middleware/ownershipMiddleware.js';
+import { requireFeature } from '../middleware/planGuard.js';
 
 const router = express.Router();
 
@@ -187,7 +188,7 @@ router.get('/attendance/:classroomId', requireScheduleOwnership, async (req, res
 // @desc    Create a new exam with questions
 // @route   POST /api/teacher/exams
 // @access  Private (teacher)
-router.post('/exams', async (req, res) => {
+router.post('/exams', requireFeature('exams'), async (req, res) => {
     const { subjectId, classroomId, title, passingScore, timeLimit, questions } = req.body;
 
     try {

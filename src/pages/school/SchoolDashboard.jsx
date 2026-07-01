@@ -94,11 +94,21 @@ const SchoolDashboard = () => {
     // Phase 2.2 — message attachment
     const [msgFile, setMsgFile] = useState(null);
 
+    // Phase 4.6 — analytics / reports KPIs
+    const [analytics, setAnalytics] = useState(null);
+    const [analyticsAtt, setAnalyticsAtt] = useState(null);
+    const [analyticsRange, setAnalyticsRange] = useState(() => {
+        const end = new Date(todayISO);
+        const start = new Date(end);
+        start.setDate(start.getDate() - 30);
+        return { startDate: start.toISOString().slice(0, 10), endDate: todayISO };
+    });
+
     useEffect(() => {
         if (user) {
             fetchData();
         }
-    }, [user, activeTab, subDate]);
+    }, [user, activeTab, subDate, analyticsRange]);
 
     const fetchData = async () => {
         const token = user.token;
@@ -137,6 +147,12 @@ const SchoolDashboard = () => {
             } else if (activeTab === 'reports') {
                 const resRep = await fetch('/api/school/reports/attendance', { headers });
                 if (resRep.ok) setAttendanceReport(await resRep.json());
+            } else if (activeTab === 'analytics') {
+                const qs = `?startDate=${analyticsRange.startDate}&endDate=${analyticsRange.endDate}`;
+                const resS = await fetch(`/api/analytics/summary${qs}`, { headers });
+                if (resS.ok) setAnalytics(await resS.json());
+                const resA = await fetch(`/api/analytics/attendance${qs}`, { headers });
+                if (resA.ok) setAnalyticsAtt(await resA.json());
             } else if (activeTab === 'overview') {
                 const res = await fetch('/api/dashboard/classes', { headers });
                 if (res.ok) setClassOverview(await res.json());
@@ -439,6 +455,29 @@ const SchoolDashboard = () => {
         }
     };
 
+    // ---- Phase 4.6: download the analytics Excel report (behind JWT, so we
+    // fetch it as a blob with the auth header rather than a plain <a href>).
+    const downloadAnalyticsExcel = async () => {
+        try {
+            const qs = `?startDate=${analyticsRange.startDate}&endDate=${analyticsRange.endDate}`;
+            const res = await fetch(`/api/analytics/export.xlsx${qs}`, {
+                headers: { Authorization: `Bearer ${user.token}` },
+            });
+            if (!res.ok) { alert(t('school.analytics.downloadFail')); return; }
+            const blob = await res.blob();
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = `novora-report-${analyticsRange.startDate}_${analyticsRange.endDate}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(objUrl);
+        } catch {
+            alert(t('school.analytics.downloadFail'));
+        }
+    };
+
     // ---- Phase 3: global search
     const handleSearch = async (e) => {
         e.preventDefault();
@@ -717,6 +756,9 @@ const SchoolDashboard = () => {
                         </button>
                         <button className={`nav-item ${activeTab === 'reports' ? 'active' : ''}`} onClick={() => setActiveTab('reports')}>
                             <FileText size={18} /> {t('school.nav.reports')}
+                        </button>
+                        <button className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>
+                            <FileText size={18} /> {t('school.nav.analytics')}
                         </button>
                         <button className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')}>
                             <Settings size={18} /> Settings
@@ -1805,6 +1847,104 @@ const SchoolDashboard = () => {
                                     </tbody>
                                 </table>
                             </div>
+                        </div>
+                    )}
+
+                    {/* ===== PHASE 4.6 — ANALYTICS / REPORTS ===== */}
+                    {activeTab === 'analytics' && (
+                        <div className="tab-pane fade-in">
+                            <div className="overview-head">
+                                <h2><FileText size={22} style={{ verticalAlign: '-4px' }} /> {t('school.analytics.title')}</h2>
+                                <div className="as-of" style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                                    <input type="date" className="date-input" value={analyticsRange.startDate}
+                                        onChange={(e) => setAnalyticsRange(p => ({ ...p, startDate: e.target.value }))} />
+                                    <span>→</span>
+                                    <input type="date" className="date-input" value={analyticsRange.endDate}
+                                        onChange={(e) => setAnalyticsRange(p => ({ ...p, endDate: e.target.value }))} />
+                                    <button className="btn-primary" onClick={downloadAnalyticsExcel}>
+                                        <Download size={16} /> {t('school.analytics.downloadExcel')}
+                                    </button>
+                                </div>
+                            </div>
+
+                            {!analytics ? (
+                                <p className="subtext">{t('common.loading')}</p>
+                            ) : (
+                                <>
+                                    <div className="fs-cards">
+                                        <div className="card glass fs-card">
+                                            <div className="fs-val">{analytics.students}</div>
+                                            <div className="fs-lbl">{t('school.analytics.students')}</div>
+                                        </div>
+                                        <div className="card glass fs-card">
+                                            <div className="fs-val">{analytics.teachers}</div>
+                                            <div className="fs-lbl">{t('school.analytics.teachers')}</div>
+                                        </div>
+                                        <div className="card glass fs-card">
+                                            <div className="fs-val">{analytics.attendance.rate}%</div>
+                                            <div className="fs-lbl">{t('school.analytics.attendanceRate')}</div>
+                                        </div>
+                                        <div className="card glass fs-card">
+                                            <div className="fs-val">{analytics.exams.averageScore ?? '—'}</div>
+                                            <div className="fs-lbl">{t('school.analytics.avgScore')}</div>
+                                        </div>
+                                        <div className="card glass fs-card">
+                                            <div className="fs-val">{analytics.finance.collected}</div>
+                                            <div className="fs-lbl">{t('school.analytics.collected')}</div>
+                                        </div>
+                                        <div className="card glass fs-card">
+                                            <div className="fs-val">{analytics.finance.outstanding}</div>
+                                            <div className="fs-lbl">{t('school.analytics.outstanding')}</div>
+                                        </div>
+                                    </div>
+
+                                    <div className="grid-split" style={{ marginTop: '1.25rem' }}>
+                                        <div className="card glass">
+                                            <h3>{t('school.analytics.attendanceByClass')}</h3>
+                                            {(!analyticsAtt || analyticsAtt.byClassroom.length === 0) ? (
+                                                <p className="subtext">{t('school.analytics.noData')}</p>
+                                            ) : (
+                                                <div className="an-bars">
+                                                    {analyticsAtt.byClassroom.map((c) => (
+                                                        <div key={c.classroomId} className="an-bar-row">
+                                                            <span className="an-bar-label">{c.classroom}</span>
+                                                            <div className="an-bar-track">
+                                                                <div className="an-bar-fill" style={{ width: `${c.rate}%` }} />
+                                                            </div>
+                                                            <span className="an-bar-val">{c.rate}%</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="card glass">
+                                            <h3>{t('school.analytics.finance')}</h3>
+                                            <table className="school-table">
+                                                <tbody>
+                                                    <tr><td>{t('school.analytics.invoiced')}</td><td><strong>{analytics.finance.invoiced}</strong></td></tr>
+                                                    <tr><td>{t('school.analytics.collected')}</td><td><strong>{analytics.finance.collected}</strong></td></tr>
+                                                    <tr><td>{t('school.analytics.outstanding')}</td><td><strong>{analytics.finance.outstanding}</strong></td></tr>
+                                                    <tr><td>{t('school.analytics.overdue')}</td><td><strong>{analytics.finance.overdue}</strong></td></tr>
+                                                    <tr><td>{t('school.analytics.examPassRate')}</td><td><strong>{analytics.exams.passRate}%</strong></td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+
+                            <style>{`
+                                .fs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; }
+                                .fs-card { text-align: center; padding: 1.25rem 1rem; }
+                                .fs-card .fs-val { font-size: 1.7rem; font-weight: 800; color: var(--nv-primary); }
+                                .fs-card .fs-lbl { font-size: 0.8rem; color: var(--nv-muted); margin-top: 0.25rem; }
+                                .an-bars { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.5rem; }
+                                .an-bar-row { display: flex; align-items: center; gap: 0.6rem; }
+                                .an-bar-label { flex: 0 0 120px; font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                                .an-bar-track { flex: 1; height: 14px; background: var(--nv-chip); border-radius: 999px; overflow: hidden; }
+                                .an-bar-fill { height: 100%; background: var(--nv-primary); border-radius: 999px; transition: width 0.4s; }
+                                .an-bar-val { flex: 0 0 48px; text-align: end; font-weight: 700; font-size: 0.85rem; }
+                            `}</style>
                         </div>
                     )}
                 </main>

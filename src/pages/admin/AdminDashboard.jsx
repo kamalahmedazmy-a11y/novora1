@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { School, Plus, Power, Users, Globe, Settings, ShieldAlert, Sparkles } from 'lucide-react';
+import { School, Plus, Power, Users, Globe, Settings, ShieldAlert, DollarSign, Building2, Activity, GraduationCap } from 'lucide-react';
+
+// Plan keys the super admin can assign (matches server/config/plans.js).
+const PLAN_OPTIONS = ['free', 'basic', 'premium'];
 
 const AdminDashboard = () => {
     const { user, logout } = useAuth();
     const [schools, setSchools] = useState([]);
+    const [overview, setOverview] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
 
@@ -18,6 +22,7 @@ const AdminDashboard = () => {
 
     useEffect(() => {
         fetchSchools();
+        fetchOverview();
     }, []);
 
     const fetchSchools = async () => {
@@ -35,6 +40,40 @@ const AdminDashboard = () => {
             setError('Failed to connect to server');
         } finally {
             setLoading(false);
+        }
+    };
+
+    const fetchOverview = async () => {
+        try {
+            const res = await fetch('/api/admin/overview', {
+                headers: { Authorization: `Bearer ${user.token}` }
+            });
+            const data = await res.json();
+            if (res.ok) setOverview(data);
+        } catch {
+            // Metrics header is non-critical; the schools list still renders.
+        }
+    };
+
+    const changePlan = async (schoolId, plan) => {
+        try {
+            const res = await fetch('/api/billing/subscribe', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${user.token}`
+                },
+                body: JSON.stringify({ schoolId, plan })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                fetchSchools();
+                fetchOverview();
+            } else {
+                alert(data.message || 'Failed to change plan');
+            }
+        } catch {
+            alert('Failed to connect to server');
         }
     };
 
@@ -110,6 +149,39 @@ const AdminDashboard = () => {
             </header>
 
             <main className="admin-main">
+                {overview && (
+                    <div className="metrics-grid">
+                        <div className="metric-card card">
+                            <div className="metric-icon revenue"><DollarSign size={20} /></div>
+                            <div className="metric-body">
+                                <span className="metric-value">${overview.revenue?.mrr?.toLocaleString() ?? 0}</span>
+                                <span className="metric-label">Monthly Recurring Revenue</span>
+                            </div>
+                        </div>
+                        <div className="metric-card card">
+                            <div className="metric-icon schools"><Building2 size={20} /></div>
+                            <div className="metric-body">
+                                <span className="metric-value">{overview.schools?.total ?? 0}</span>
+                                <span className="metric-label">Total Schools</span>
+                            </div>
+                        </div>
+                        <div className="metric-card card">
+                            <div className="metric-icon active"><Activity size={20} /></div>
+                            <div className="metric-body">
+                                <span className="metric-value">{overview.schools?.active ?? 0}</span>
+                                <span className="metric-label">Active Schools</span>
+                            </div>
+                        </div>
+                        <div className="metric-card card">
+                            <div className="metric-icon students"><GraduationCap size={20} /></div>
+                            <div className="metric-body">
+                                <span className="metric-value">{overview.users?.students ?? 0}</span>
+                                <span className="metric-label">Total Students</span>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
                 <div className="page-header">
                     <h2>Schools Administration</h2>
                     <button className="btn-primary" onClick={() => setShowModal(true)}>
@@ -159,7 +231,29 @@ const AdminDashboard = () => {
                                     <span className={`status-pill ${school.isActive ? 'active' : 'inactive'}`}>
                                         {school.isActive ? 'Active' : 'Suspended'}
                                     </span>
-                                    <span className="plan-pill">{school.subscriptionPlan}</span>
+                                    <div className="footer-right">
+                                        {school.subscriptionStatus && (
+                                            <span className={`sub-pill sub-${school.subscriptionStatus}`}>
+                                                {school.subscriptionStatus}
+                                            </span>
+                                        )}
+                                        <span className="plan-pill">{school.subscriptionPlan}</span>
+                                    </div>
+                                </div>
+
+                                <div className="plan-control">
+                                    <label>Change plan</label>
+                                    <select
+                                        value={PLAN_OPTIONS.includes(school.subscriptionPlan) ? school.subscriptionPlan : ''}
+                                        onChange={(e) => changePlan(school._id, e.target.value)}
+                                    >
+                                        {!PLAN_OPTIONS.includes(school.subscriptionPlan) && (
+                                            <option value="" disabled>{school.subscriptionPlan}</option>
+                                        )}
+                                        {PLAN_OPTIONS.map((p) => (
+                                            <option key={p} value={p}>{p}</option>
+                                        ))}
+                                    </select>
                                 </div>
                             </div>
                         ))}
@@ -282,6 +376,45 @@ const AdminDashboard = () => {
                     font-size: 0.74rem; text-transform: uppercase; background: var(--nv-surface-2);
                     color: var(--nv-soft); padding: 0.25rem 0.5rem; border-radius: 6px; font-weight: 700; letter-spacing: 0.5px;
                 }
+                .footer-right { display: flex; align-items: center; gap: 0.4rem; }
+                .sub-pill {
+                    font-size: 0.7rem; text-transform: capitalize; padding: 0.25rem 0.5rem;
+                    border-radius: 6px; font-weight: 700;
+                }
+                .sub-active { background: var(--nv-green-bg); color: var(--nv-green); }
+                .sub-trialing { background: var(--nv-chip); color: var(--nv-primary); }
+                .sub-past_due { background: var(--nv-red-bg); color: var(--nv-red); }
+                .sub-canceled { background: var(--nv-surface-2); color: var(--nv-muted); }
+                .plan-control {
+                    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+                    margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--nv-border-2);
+                }
+                .plan-control label { font-size: 0.8rem; font-weight: 600; color: var(--nv-muted); }
+                .plan-control select {
+                    padding: 0.4rem 0.6rem; background: var(--nv-surface-2); border: 1px solid var(--nv-border-3);
+                    border-radius: 8px; color: var(--nv-text); font-family: var(--nv-font); font-weight: 600;
+                    text-transform: capitalize; cursor: pointer; outline: none;
+                }
+                .plan-control select:focus { border-color: var(--nv-light); }
+                .metrics-grid {
+                    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                    gap: 1.25rem; margin-bottom: 2rem;
+                }
+                .metric-card {
+                    display: flex; align-items: center; gap: 1rem; padding: 1.25rem 1.4rem;
+                    background: var(--nv-surface); border: 1px solid var(--nv-border);
+                    border-radius: var(--nv-radius); box-shadow: var(--nv-shadow-sm);
+                }
+                .metric-icon {
+                    width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
+                    display: flex; align-items: center; justify-content: center;
+                    background: var(--nv-chip); color: var(--nv-primary);
+                }
+                .metric-icon.revenue { background: var(--nv-green-bg); color: var(--nv-green); }
+                .metric-icon.active { background: var(--nv-green-bg); color: var(--nv-green); }
+                .metric-body { display: flex; flex-direction: column; }
+                .metric-value { font-size: 1.5rem; font-weight: 800; color: var(--nv-text); line-height: 1.1; }
+                .metric-label { font-size: 0.8rem; color: var(--nv-muted); font-weight: 600; }
                 .modal-backdrop {
                     position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
                     background: rgba(42, 31, 56, 0.45); display: flex; align-items: center; justify-content: center;

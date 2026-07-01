@@ -19,6 +19,16 @@ const schoolSchema = new mongoose.Schema({
         enum: ['free', 'basic', 'premium', 'enterprise'],
         default: 'free'
     },
+    // Phase 4 — commercial layer. Mirror of the current Subscription state for
+    // quick reads/guards; the authoritative billing record lives in Subscription.
+    subscriptionStatus: {
+        type: String,
+        enum: ['trialing', 'active', 'past_due', 'canceled'],
+        default: 'active'
+    },
+    trialEndsAt: { type: Date, default: null },
+    // Phase 4.5 — white-labeling. Per-school brand color (logoUrl lives in settings).
+    brandColor: { type: String, default: '' },
     isActive: {
         type: Boolean,
         default: true
