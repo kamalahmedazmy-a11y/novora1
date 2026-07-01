@@ -1,6 +1,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import User from '../models/User.js';
+import School from '../models/School.js';
 import AcademicYear from '../models/AcademicYear.js';
 import Classroom from '../models/Classroom.js';
 import Enrollment from '../models/Enrollment.js';
@@ -424,7 +425,64 @@ router.delete('/subjects/:id', async (req, res) => {
 });
 
 // ==========================================
-// 7. ATTENDANCE REPORTS
+// 7. SCHOOL SETTINGS (Phase 2.7)
+// ==========================================
+
+// @desc    Get the current school's profile + settings
+// @route   GET /api/school/settings
+// @access  Private (school_admin)
+router.get('/settings', async (req, res) => {
+    try {
+        const school = await School.findById(req.user.schoolId).lean();
+        if (!school) return res.status(404).json({ message: 'School not found' });
+        res.json({
+            _id: school._id,
+            name: school.name,
+            subdomain: school.subdomain,
+            subscriptionPlan: school.subscriptionPlan,
+            settings: school.settings || {},
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// @desc    Update the current school's profile + branding settings
+// @route   PATCH /api/school/settings
+// @access  Private (school_admin)
+router.patch('/settings', async (req, res) => {
+    try {
+        const { name, logoUrl, bellTimes, academicYearLabel } = req.body;
+        const school = await School.findById(req.user.schoolId);
+        if (!school) return res.status(404).json({ message: 'School not found' });
+
+        if (name !== undefined) school.name = name;
+        if (!school.settings) school.settings = {};
+        if (logoUrl !== undefined) school.settings.logoUrl = logoUrl;
+        if (academicYearLabel !== undefined) school.settings.academicYearLabel = academicYearLabel;
+        if (bellTimes !== undefined) {
+            school.settings.bellTimes = Array.isArray(bellTimes)
+                ? bellTimes
+                    .filter(b => b && (b.label || b.time))
+                    .map(b => ({ label: String(b.label || ''), time: String(b.time || '') }))
+                : [];
+        }
+
+        await school.save();
+        res.json({
+            _id: school._id,
+            name: school.name,
+            subdomain: school.subdomain,
+            subscriptionPlan: school.subscriptionPlan,
+            settings: school.settings,
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// ==========================================
+// 8. ATTENDANCE REPORTS
 // ==========================================
 
 // @desc    Get school-wide attendance report

@@ -5,7 +5,6 @@ import Enrollment from '../models/Enrollment.js';
 import Schedule from '../models/Schedule.js';
 import User from '../models/User.js';
 import Task from '../models/Task.js';
-import Message from '../models/Message.js';
 import Staff from '../models/Staff.js';
 import Subject from '../models/Subject.js';
 import protect from '../middleware/authMiddleware.js';
@@ -169,83 +168,6 @@ router.patch('/tasks/:id', async (req, res) => {
         );
         if (!task) return res.status(404).json({ message: 'Task not found' });
         res.json(task);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-});
-
-// ============================================================
-// PHASE 2.4 — Admin <-> Parent messaging
-// ============================================================
-
-// @route GET /api/dashboard/messages   -> inbox: latest message + unread count per parent
-router.get('/messages', async (req, res) => {
-    try {
-        const schoolId = resolveSchoolId(req);
-        const inbox = await Message.aggregate([
-            { $match: { schoolId: new mongoose.Types.ObjectId(schoolId) } },
-            { $sort: { createdAt: -1 } },
-            {
-                $group: {
-                    _id: '$parentId',
-                    lastMessage: { $first: '$body' },
-                    lastSender: { $first: '$sender' },
-                    lastAt: { $first: '$createdAt' },
-                    unreadFromParent: {
-                        $sum: { $cond: [{ $and: [{ $eq: ['$sender', 'parent'] }, { $eq: ['$readAt', null] }] }, 1, 0] }
-                    }
-                }
-            },
-            { $lookup: { from: 'users', localField: '_id', foreignField: '_id', as: 'parent' } },
-            { $unwind: '$parent' },
-            {
-                $project: {
-                    parentId: '$_id', _id: 0,
-                    parentName: '$parent.name', parentEmail: '$parent.email',
-                    lastMessage: 1, lastSender: 1, lastAt: 1, unreadFromParent: 1
-                }
-            },
-            { $sort: { lastAt: -1 } }
-        ]);
-        res.json(inbox);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-});
-
-// @route GET /api/dashboard/messages/:parentId   -> full thread (marks parent msgs read)
-router.get('/messages/:parentId', async (req, res) => {
-    try {
-        const schoolId = resolveSchoolId(req);
-        const { parentId } = req.params;
-        const thread = await Message.find({ schoolId, parentId }).sort({ createdAt: 1 }).lean();
-        // mark unread parent messages as read
-        await Message.updateMany(
-            { schoolId, parentId, sender: 'parent', readAt: null },
-            { readAt: new Date() }
-        );
-        res.json(thread);
-    } catch (error) {
-        res.status(500).json({ message: error.message });
-    }
-});
-
-// @route POST /api/dashboard/messages   body: { parentId, body, subject? }  (admin sends)
-router.post('/messages', async (req, res) => {
-    try {
-        const schoolId = resolveSchoolId(req);
-        const { parentId, body, subject } = req.body;
-        if (!parentId || !body) {
-            return res.status(400).json({ message: 'parentId and body are required' });
-        }
-        const parent = await User.findOne({ _id: parentId, schoolId, role: 'parent' });
-        if (!parent) return res.status(404).json({ message: 'Parent not found in this school' });
-
-        const msg = await Message.create({
-            schoolId, parentId, adminId: req.user._id,
-            sender: 'admin', subject: subject || '', body
-        });
-        res.status(201).json(msg);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

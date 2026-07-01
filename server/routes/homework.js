@@ -16,12 +16,13 @@ router.use(protect);
 router.post('/', allowRoles('teacher'), async (req, res) => {
     try {
         const schoolId = schoolOf(req);
-        const { classroomId, subjectId, title, description, dueDate } = req.body;
+        const { classroomId, subjectId, title, description, dueDate, attachmentId } = req.body;
         if (!classroomId || !title) return res.status(400).json({ message: 'classroomId and title required' });
         const homework = await Homework.create({
             schoolId, classroomId, subjectId,
             teacherId: req.user._id,
             title, description: description || '', dueDate,
+            attachmentId: attachmentId || null,
         });
         const enrollments = await Enrollment.find({ schoolId, classroomId, status: 'active' })
             .select('studentId').lean();
@@ -74,6 +75,7 @@ router.get('/', async (req, res) => {
                 .populate('classroomId', 'name')
                 .populate('subjectId', 'title')
                 .populate('teacherId', 'name')
+                .populate('attachmentId', 'originalName')
                 .lean();
             return res.json({ items, total, page, limit, pages: Math.ceil(total / limit) });
         }
@@ -83,6 +85,7 @@ router.get('/', async (req, res) => {
             .populate('classroomId', 'name')
             .populate('subjectId', 'title')
             .populate('teacherId', 'name')
+            .populate('attachmentId', 'originalName')
             .lean();
         res.json(list);
     } catch (e) { res.status(500).json({ message: e.message }); }

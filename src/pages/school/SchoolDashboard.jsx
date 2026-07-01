@@ -5,7 +5,7 @@ import { useLocale } from '../../context/LocaleContext';
 import LanguageToggle from '../../components/common/LanguageToggle';
 import NotificationBell from '../../components/common/NotificationBell';
 import * as XLSX from 'xlsx';
-import { Users, GraduationCap, Calendar, Clock, BookOpen, Clipboard, Plus, Eye, UserPlus, FileText, Search, MessageSquare, ClipboardList, Briefcase, Send, Radio, UserX, AlertTriangle, Trash2, Megaphone, ShieldAlert, Pin, DollarSign, Award, X, Printer } from 'lucide-react';
+import { Users, GraduationCap, Calendar, Clock, BookOpen, Clipboard, Plus, Eye, UserPlus, FileText, Search, MessageSquare, ClipboardList, Briefcase, Send, Radio, UserX, AlertTriangle, Trash2, Megaphone, ShieldAlert, Pin, DollarSign, Award, X, Printer, Bus, Settings, Paperclip, Download } from 'lucide-react';
 
 const SchoolDashboard = () => {
     const { user, logout } = useAuth();
@@ -77,6 +77,22 @@ const SchoolDashboard = () => {
     const [enrollForm, setEnrollForm] = useState({ studentId: '', classroomId: '', academicYearId: '' });
     const [scheduleForm, setScheduleForm] = useState({ teacherId: '', classroomId: '', subjectId: '', dayOfWeek: 1, startTime: '', endTime: '', room: '' });
     const [subjectForm, setSubjectForm] = useState({ title: '', description: '' });
+
+    // Phase 2.5 — Transport / bus management
+    const [buses, setBuses] = useState([]);
+    const [routes, setRoutes] = useState([]);
+    const [supervisors, setSupervisors] = useState([]);
+    const [busStudents, setBusStudents] = useState([]);
+    const [busForm, setBusForm] = useState({ busNumber: '', plate: '', capacity: '' });
+    const [routeForm, setRouteForm] = useState({ busId: '', name: '', supervisorId: '', notifyLeadMinutes: 10 });
+    const [routeStudentForm, setRouteStudentForm] = useState({ routeId: '', studentId: '', stopOrder: 1, homeAddress: '', homeLat: '', homeLng: '' });
+
+    // Phase 2.7 — School settings
+    const [settings, setSettings] = useState(null);
+    const [settingsForm, setSettingsForm] = useState({ name: '', logoUrl: '', academicYearLabel: '', bellTimes: [] });
+
+    // Phase 2.2 — message attachment
+    const [msgFile, setMsgFile] = useState(null);
 
     useEffect(() => {
         if (user) {
@@ -181,6 +197,27 @@ const SchoolDashboard = () => {
                 if (resI.ok) setInvoices(await resI.json());
                 const resS = await fetch('/api/finance/summary', { headers });
                 if (resS.ok) setFeeSummary(await resS.json());
+            } else if (activeTab === 'transport') {
+                const resB = await fetch('/api/bus/buses', { headers });
+                if (resB.ok) setBuses(await resB.json());
+                const resR = await fetch('/api/bus/routes', { headers });
+                if (resR.ok) setRoutes(await resR.json());
+                const resSup = await fetch('/api/school/users?role=bus_supervisor', { headers });
+                if (resSup.ok) setSupervisors(await resSup.json());
+                const resStu = await fetch('/api/school/users?role=student', { headers });
+                if (resStu.ok) setBusStudents(await resStu.json());
+            } else if (activeTab === 'settings') {
+                const resSet = await fetch('/api/school/settings', { headers });
+                if (resSet.ok) {
+                    const data = await resSet.json();
+                    setSettings(data);
+                    setSettingsForm({
+                        name: data.name || '',
+                        logoUrl: data.settings?.logoUrl || '',
+                        academicYearLabel: data.settings?.academicYearLabel || '',
+                        bellTimes: Array.isArray(data.settings?.bellTimes) ? data.settings.bellTimes : [],
+                    });
+                }
             }
         } catch (err) {
             console.error('Failed to load school dashboard tab:', activeTab, err);
@@ -345,16 +382,60 @@ const SchoolDashboard = () => {
 
     const handleSendReply = async (e) => {
         e.preventDefault();
-        if (!replyText.trim() || !activeThread) return;
-        const res = await fetch('/api/messages', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
-            body: JSON.stringify({ toId: activeThread.parentId, body: replyText })
-        });
-        if (res.ok) {
-            setReplyText('');
-            openThread(activeThread.parentId, activeThread.parentName);
-            fetchData();
+        if ((!replyText.trim() && !msgFile) || !activeThread) return;
+        try {
+            let attachmentId = null;
+            // If a file is attached, upload it first to get its _id.
+            if (msgFile) {
+                const fd = new FormData();
+                fd.append('file', msgFile);
+                fd.append('context', 'message');
+                const up = await fetch('/api/files/upload', {
+                    method: 'POST',
+                    headers: { Authorization: `Bearer ${user.token}` },
+                    body: fd,
+                });
+                if (!up.ok) { const d = await up.json().catch(() => ({})); alert(d.message || 'Upload failed'); return; }
+                attachmentId = (await up.json())._id;
+            }
+            const res = await fetch('/api/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${user.token}` },
+                body: JSON.stringify({ toId: activeThread.parentId, body: replyText, attachmentId })
+            });
+            if (res.ok) {
+                setReplyText('');
+                setMsgFile(null);
+                openThread(activeThread.parentId, activeThread.parentName);
+                fetchData();
+            } else {
+                const d = await res.json().catch(() => ({}));
+                alert(d.message || 'Failed to send message');
+            }
+        } catch (err) {
+            alert('Failed to connect to server');
+        }
+    };
+
+    // Download an attachment WITH the auth header (the download route is behind JWT,
+    // so a plain <a href> won't send the token). Fetch as a blob then trigger a save.
+    const downloadAttachment = async (attachmentId, fileName) => {
+        try {
+            const res = await fetch(`/api/files/${attachmentId}/download`, {
+                headers: { Authorization: `Bearer ${user.token}` },
+            });
+            if (!res.ok) { alert('Download failed'); return; }
+            const blob = await res.blob();
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = fileName || 'attachment';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(objUrl);
+        } catch (err) {
+            alert('Download failed');
         }
     };
 
@@ -491,6 +572,73 @@ const SchoolDashboard = () => {
         else alert(d.message || 'Import failed');
     };
 
+    // ---- Phase 2.5: transport / bus management
+    const createBus = async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/bus/buses', {
+            method: 'POST', headers: authJson,
+            body: JSON.stringify({ ...busForm, capacity: Number(busForm.capacity) || 0 })
+        });
+        if (res.ok) { setBusForm({ busNumber: '', plate: '', capacity: '' }); fetchData(); }
+        else { const d = await res.json().catch(() => ({})); alert(d.message || 'Error creating bus'); }
+    };
+    const createRoute = async (e) => {
+        e.preventDefault();
+        const payload = { busId: routeForm.busId, name: routeForm.name, notifyLeadMinutes: Number(routeForm.notifyLeadMinutes) || 0 };
+        if (routeForm.supervisorId) payload.supervisorId = routeForm.supervisorId;
+        const res = await fetch('/api/bus/routes', {
+            method: 'POST', headers: authJson, body: JSON.stringify(payload)
+        });
+        if (res.ok) { setRouteForm({ busId: '', name: '', supervisorId: '', notifyLeadMinutes: 10 }); fetchData(); }
+        else { const d = await res.json().catch(() => ({})); alert(d.message || 'Error creating route'); }
+    };
+    const updateRoute = async (routeId, patch) => {
+        const res = await fetch(`/api/bus/routes/${routeId}`, {
+            method: 'PATCH', headers: authJson, body: JSON.stringify(patch)
+        });
+        if (res.ok) fetchData();
+        else { const d = await res.json().catch(() => ({})); alert(d.message || 'Error updating route'); }
+    };
+    const addRouteStudent = async (e) => {
+        e.preventDefault();
+        if (!routeStudentForm.routeId || !routeStudentForm.studentId) return;
+        const payload = {
+            studentId: routeStudentForm.studentId,
+            stopOrder: Number(routeStudentForm.stopOrder) || 1,
+            homeAddress: routeStudentForm.homeAddress,
+        };
+        if (routeStudentForm.homeLat !== '') payload.homeLat = Number(routeStudentForm.homeLat);
+        if (routeStudentForm.homeLng !== '') payload.homeLng = Number(routeStudentForm.homeLng);
+        const res = await fetch(`/api/bus/routes/${routeStudentForm.routeId}/students`, {
+            method: 'POST', headers: authJson, body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+            setRouteStudentForm(p => ({ ...p, studentId: '', stopOrder: 1, homeAddress: '', homeLat: '', homeLng: '' }));
+            fetchData();
+        } else { const d = await res.json().catch(() => ({})); alert(d.message || 'Error adding student to route'); }
+    };
+
+    // ---- Phase 2.7: school settings
+    const saveSettings = async (e) => {
+        e.preventDefault();
+        const res = await fetch('/api/school/settings', {
+            method: 'PATCH', headers: authJson,
+            body: JSON.stringify({
+                name: settingsForm.name,
+                logoUrl: settingsForm.logoUrl,
+                academicYearLabel: settingsForm.academicYearLabel,
+                bellTimes: settingsForm.bellTimes.filter(b => b.label || b.time),
+            })
+        });
+        if (res.ok) { const data = await res.json(); setSettings(data); alert('Settings saved'); }
+        else { const d = await res.json().catch(() => ({})); alert(d.message || 'Error saving settings'); }
+    };
+    const addBellRow = () => setSettingsForm(p => ({ ...p, bellTimes: [...p.bellTimes, { label: '', time: '' }] }));
+    const updateBellRow = (i, key, val) => setSettingsForm(p => ({
+        ...p, bellTimes: p.bellTimes.map((b, idx) => idx === i ? { ...b, [key]: val } : b)
+    }));
+    const removeBellRow = (i) => setSettingsForm(p => ({ ...p, bellTimes: p.bellTimes.filter((_, idx) => idx !== i) }));
+
     const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
     return (
@@ -548,6 +696,9 @@ const SchoolDashboard = () => {
                         <button className={`nav-item ${activeTab === 'search' ? 'active' : ''}`} onClick={() => setActiveTab('search')}>
                             <Search size={18} /> {t('school.nav.search')}
                         </button>
+                        <button className={`nav-item ${activeTab === 'transport' ? 'active' : ''}`} onClick={() => setActiveTab('transport')}>
+                            <Bus size={18} /> Transport
+                        </button>
                         <button className={`nav-item ${activeTab === 'staff' ? 'active' : ''}`} onClick={() => setActiveTab('staff')}>
                             <Briefcase size={18} /> {t('school.nav.staff')}
                         </button>
@@ -566,6 +717,9 @@ const SchoolDashboard = () => {
                         </button>
                         <button className={`nav-item ${activeTab === 'reports' ? 'active' : ''}`} onClick={() => setActiveTab('reports')}>
                             <FileText size={18} /> {t('school.nav.reports')}
+                        </button>
+                        <button className={`nav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => setActiveTab('settings')}>
+                            <Settings size={18} /> Settings
                         </button>
                     </nav>
                 </aside>
@@ -781,14 +935,36 @@ const SchoolDashboard = () => {
                                                 {thread.map(msg => (
                                                     <div key={msg._id} className={`bubble ${msg.mine ? 'mine' : 'theirs'}`}>
                                                         <div>{msg.body}</div>
+                                                        {msg.attachmentId && (
+                                                            <button
+                                                                type="button"
+                                                                className="attach-chip"
+                                                                onClick={() => downloadAttachment(
+                                                                    typeof msg.attachmentId === 'object' ? msg.attachmentId._id : msg.attachmentId,
+                                                                    typeof msg.attachmentId === 'object' ? msg.attachmentId.originalName : 'attachment'
+                                                                )}
+                                                            >
+                                                                <Download size={13} /> {typeof msg.attachmentId === 'object' ? (msg.attachmentId.originalName || 'attachment') : 'attachment'}
+                                                            </button>
+                                                        )}
                                                         <div className="bubble-time">{new Date(msg.createdAt).toLocaleString()}</div>
                                                     </div>
                                                 ))}
                                             </div>
                                             <form onSubmit={handleSendReply} className="reply-bar">
+                                                <label className="attach-btn" title="Attach file">
+                                                    <Paperclip size={16} />
+                                                    <input type="file" style={{ display: 'none' }} onChange={(e) => setMsgFile(e.target.files?.[0] || null)} />
+                                                </label>
                                                 <input type="text" placeholder={t('school.messages.type')} value={replyText} onChange={(e) => setReplyText(e.target.value)} />
                                                 <button type="submit" className="btn-primary"><Send size={16} /></button>
                                             </form>
+                                            {msgFile && (
+                                                <div className="attach-preview">
+                                                    <Paperclip size={13} /> {msgFile.name}
+                                                    <button type="button" className="icon-btn" onClick={() => setMsgFile(null)}><X size={13} /></button>
+                                                </div>
+                                            )}
                                         </>
                                     ) : (
                                         <div className="empty-thread">{t('school.messages.select')}</div>
@@ -1197,6 +1373,173 @@ const SchoolDashboard = () => {
                                         ))}
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ===== PHASE 2.5 — TRANSPORT / BUSES ===== */}
+                    {activeTab === 'transport' && (
+                        <div className="tab-pane fade-in">
+                            <div className="grid-split">
+                                <div className="card glass">
+                                    <h3><Bus size={20} /> Add Bus</h3>
+                                    <form onSubmit={createBus} className="school-form">
+                                        <div className="form-group">
+                                            <label>Bus Number</label>
+                                            <input type="text" value={busForm.busNumber} onChange={(e) => setBusForm(p => ({ ...p, busNumber: e.target.value }))} required />
+                                        </div>
+                                        <div className="form-row">
+                                            <input type="text" placeholder="Plate" value={busForm.plate} onChange={(e) => setBusForm(p => ({ ...p, plate: e.target.value }))} />
+                                            <input type="number" placeholder="Capacity" value={busForm.capacity} onChange={(e) => setBusForm(p => ({ ...p, capacity: e.target.value }))} />
+                                        </div>
+                                        <button type="submit" className="btn-primary"><Plus size={16} /> Add Bus</button>
+                                    </form>
+
+                                    <h3 style={{ marginTop: '1.5rem' }}>Buses</h3>
+                                    {buses.length === 0 ? <p className="subtext">No buses yet.</p> : buses.map(b => (
+                                        <div key={b._id} className="absent-row">
+                                            <span><strong>{b.busNumber}</strong>{b.plate ? ` · ${b.plate}` : ''}{b.capacity ? ` · ${b.capacity} seats` : ''}</span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div className="card glass">
+                                    <h3><Radio size={20} /> Create Route</h3>
+                                    <form onSubmit={createRoute} className="school-form">
+                                        <div className="form-group">
+                                            <label>Route Name</label>
+                                            <input type="text" value={routeForm.name} onChange={(e) => setRouteForm(p => ({ ...p, name: e.target.value }))} required />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Bus</label>
+                                            <select value={routeForm.busId} onChange={(e) => setRouteForm(p => ({ ...p, busId: e.target.value }))} required>
+                                                <option value="">Select Bus</option>
+                                                {buses.map(b => <option key={b._id} value={b._id}>{b.busNumber}{b.plate ? ` (${b.plate})` : ''}</option>)}
+                                            </select>
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Supervisor</label>
+                                            <select value={routeForm.supervisorId} onChange={(e) => setRouteForm(p => ({ ...p, supervisorId: e.target.value }))}>
+                                                <option value="">Select Supervisor</option>
+                                                {supervisors.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+                                            </select>
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Notify Lead Minutes</label>
+                                            <input type="number" value={routeForm.notifyLeadMinutes} onChange={(e) => setRouteForm(p => ({ ...p, notifyLeadMinutes: e.target.value }))} />
+                                        </div>
+                                        <button type="submit" className="btn-primary"><Plus size={16} /> Create Route</button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <div className="card glass mt-4">
+                                <h3><Bus size={20} /> Routes</h3>
+                                {routes.length === 0 ? <p className="subtext">No routes yet.</p> : (
+                                    <div className="list-container">
+                                        <table className="school-table">
+                                            <thead><tr><th>Route</th><th>Bus</th><th>Supervisor</th><th>Notify (min)</th><th>Stops</th></tr></thead>
+                                            <tbody>
+                                                {routes.map(r => (
+                                                    <tr key={r._id}>
+                                                        <td>{r.name}</td>
+                                                        <td>{r.busId?.busNumber || '—'}</td>
+                                                        <td>
+                                                            <select className="status-select" value={r.supervisorId?._id || r.supervisorId || ''} onChange={(e) => updateRoute(r._id, { supervisorId: e.target.value })}>
+                                                                <option value="">—</option>
+                                                                {supervisors.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+                                                            </select>
+                                                        </td>
+                                                        <td>
+                                                            <input type="number" className="status-select" style={{ width: '70px' }} defaultValue={r.notifyLeadMinutes ?? 10}
+                                                                onBlur={(e) => updateRoute(r._id, { notifyLeadMinutes: Number(e.target.value) || 0 })} />
+                                                        </td>
+                                                        <td>{Array.isArray(r.students) ? r.students.length : '—'}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="card glass mt-4">
+                                <h3><UserPlus size={20} /> Add Student Stop</h3>
+                                <form onSubmit={addRouteStudent} className="school-form">
+                                    <div className="form-row">
+                                        <select value={routeStudentForm.routeId} onChange={(e) => setRouteStudentForm(p => ({ ...p, routeId: e.target.value }))} required>
+                                            <option value="">Select Route</option>
+                                            {routes.map(r => <option key={r._id} value={r._id}>{r.name}</option>)}
+                                        </select>
+                                        <select value={routeStudentForm.studentId} onChange={(e) => setRouteStudentForm(p => ({ ...p, studentId: e.target.value }))} required>
+                                            <option value="">Select Student</option>
+                                            {busStudents.map(s => <option key={s._id} value={s._id}>{s.name}</option>)}
+                                        </select>
+                                    </div>
+                                    <div className="form-row">
+                                        <input type="number" placeholder="Stop Order" value={routeStudentForm.stopOrder} onChange={(e) => setRouteStudentForm(p => ({ ...p, stopOrder: e.target.value }))} />
+                                        <input type="text" placeholder="Home Address" value={routeStudentForm.homeAddress} onChange={(e) => setRouteStudentForm(p => ({ ...p, homeAddress: e.target.value }))} />
+                                    </div>
+                                    <div className="form-row">
+                                        <input type="number" step="any" placeholder="Home Lat (optional)" value={routeStudentForm.homeLat} onChange={(e) => setRouteStudentForm(p => ({ ...p, homeLat: e.target.value }))} />
+                                        <input type="number" step="any" placeholder="Home Lng (optional)" value={routeStudentForm.homeLng} onChange={(e) => setRouteStudentForm(p => ({ ...p, homeLng: e.target.value }))} />
+                                    </div>
+                                    <button type="submit" className="btn-primary"><Plus size={16} /> Add Student to Route</button>
+                                </form>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* ===== PHASE 2.7 — SCHOOL SETTINGS ===== */}
+                    {activeTab === 'settings' && (
+                        <div className="tab-pane fade-in">
+                            <div className="grid-split">
+                                <div className="card glass">
+                                    <h3><Settings size={20} /> School Settings</h3>
+                                    <form onSubmit={saveSettings} className="school-form">
+                                        <div className="form-group">
+                                            <label>School Name</label>
+                                            <input type="text" value={settingsForm.name} onChange={(e) => setSettingsForm(p => ({ ...p, name: e.target.value }))} required />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Logo URL</label>
+                                            <input type="text" placeholder="https://..." value={settingsForm.logoUrl} onChange={(e) => setSettingsForm(p => ({ ...p, logoUrl: e.target.value }))} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Academic Year Label</label>
+                                            <input type="text" placeholder="e.g. 2025-2026" value={settingsForm.academicYearLabel} onChange={(e) => setSettingsForm(p => ({ ...p, academicYearLabel: e.target.value }))} />
+                                        </div>
+                                        <div className="form-group">
+                                            <label>Bell Times</label>
+                                            {settingsForm.bellTimes.map((b, i) => (
+                                                <div key={i} className="form-row" style={{ alignItems: 'center' }}>
+                                                    <input type="text" placeholder="Label (e.g. First Bell)" value={b.label} onChange={(e) => updateBellRow(i, 'label', e.target.value)} />
+                                                    <input type="time" value={b.time} onChange={(e) => updateBellRow(i, 'time', e.target.value)} />
+                                                    <button type="button" className="icon-btn" onClick={() => removeBellRow(i)}><Trash2 size={15} /></button>
+                                                </div>
+                                            ))}
+                                            <button type="button" className="mini-btn approve" style={{ alignSelf: 'flex-start' }} onClick={addBellRow}><Plus size={13} /> Add Bell Time</button>
+                                        </div>
+                                        <button type="submit" className="btn-primary"><Send size={16} /> Save Settings</button>
+                                    </form>
+                                </div>
+                                <div className="card glass">
+                                    <h3>Current Profile</h3>
+                                    {settings ? (
+                                        <div className="school-form">
+                                            {settingsForm.logoUrl ? <img src={settingsForm.logoUrl} alt="Logo" style={{ maxHeight: '60px', width: 'auto' }} /> : null}
+                                            <div><strong>{settings.name}</strong></div>
+                                            <div className="subtext">Subdomain: {settings.subdomain}</div>
+                                            <div className="subtext">Plan: {settings.subscriptionPlan}</div>
+                                            <div className="subtext">Academic year: {settingsForm.academicYearLabel || '—'}</div>
+                                            <div className="subtext" style={{ marginTop: '0.5rem' }}>
+                                                {settingsForm.bellTimes.length === 0 ? 'No bell times set.' : settingsForm.bellTimes.map((b, i) => (
+                                                    <div key={i}>{b.label || '—'}: {b.time || '—'}</div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ) : <p className="subtext">Loading…</p>}
+                                </div>
                             </div>
                         </div>
                     )}
@@ -1672,6 +2015,11 @@ const SchoolDashboard = () => {
                 .reply-bar input { flex-grow: 1; padding: 0.65rem 0.8rem; background: var(--nv-surface-2); border: 1px solid var(--nv-border); border-radius: 9px; color: var(--nv-text); outline: none; font-family: var(--nv-font); }
                 .reply-bar input:focus { border-color: var(--nv-primary-2); }
                 .empty-thread { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--nv-muted); }
+                .attach-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0.55rem; background: var(--nv-surface-2); border: 1px solid var(--nv-border); border-radius: 9px; color: var(--nv-muted); cursor: pointer; }
+                .attach-btn:hover { color: var(--nv-primary); border-color: var(--nv-primary-2); }
+                .attach-chip { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.4rem; padding: 0.25rem 0.55rem; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.35); border-radius: 8px; color: inherit; font-size: 0.75rem; font-weight: 600; cursor: pointer; font-family: var(--nv-font); }
+                .bubble.theirs .attach-chip { background: var(--nv-surface-2); border-color: var(--nv-border); color: var(--nv-primary); }
+                .attach-preview { display: inline-flex; align-items: center; gap: 0.35rem; margin-top: 0.5rem; font-size: 0.8rem; color: var(--nv-muted); }
 
                 .search-bar { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
                 .search-bar input { flex-grow: 1; padding: 0.75rem 0.85rem; background: var(--nv-surface-2); border: 1px solid var(--nv-border); border-radius: 9px; color: var(--nv-text); outline: none; font-family: var(--nv-font); }

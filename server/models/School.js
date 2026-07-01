@@ -31,6 +31,17 @@ const schoolSchema = new mongoose.Schema({
             exams: { type: Boolean, default: true },
             ranking: { type: Boolean, default: true },
             badges: { type: Boolean, default: true }
+        },
+        // Phase 2.7 — school profile / branding settings
+        logoUrl: { type: String, default: '' },
+        academicYearLabel: { type: String, default: '' },
+        bellTimes: {
+            type: [{
+                _id: false,
+                label: { type: String, default: '' },
+                time: { type: String, default: '' }
+            }],
+            default: []
         }
     }
 }, { timestamps: true });

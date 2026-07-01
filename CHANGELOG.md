@@ -2,6 +2,22 @@
 
 All notable changes to Novora are documented here.
 
+## [Phase 2] — Completing the UIs (إكمال الواجهات)
+
+Branch: `feat/phase-1`. Gate: **62 tests green** (55 Phase 1 + 7 new API-level E2E covering every Phase 2 feature across roles), `vite build` succeeds, and the three role dashboards have no leftover hardcoded English.
+
+### Added
+- **Homework with attachment (2.1):** `Homework` gains `attachmentId`; the teacher can create homework and attach a file (upload → link `attachmentId`); enrolled students see it and download the file (authenticated blob download). `homework.js` now populates the attachment name.
+- **Message attachments (2.2):** teacher / parent / admin message composers can attach a file (upload → send `attachmentId`); the recipient sees a download control. (Messaging already ran on `ChatMessage`.)
+- **Bus management UI (2.5):** a Transport tab in the admin dashboard builds a full line — create bus → create route (bus + supervisor + lead minutes) → add student stops — against the existing `/api/bus/*` API.
+- **Parent "cancel tomorrow's ride" (2.6):** per-child button → `POST /api/bus/absence`, with graceful handling when a child isn't on a route.
+- **School settings (2.7):** `School.settings` gains `logoUrl`, `academicYearLabel`, `bellTimes[]`; `GET`/`PATCH /api/school/settings`; a Settings tab to edit them.
+- **Full RTL Arabic localization (2.3):** teacher / student / parent dashboards fully driven by `t()` (343 i18n keys, en/ar parity), flipping to RTL on toggle with no leftover English.
+
+### Removed
+- **Legacy messaging (2.4):** deleted the unused `Message` model and the dead `/api/dashboard/messages*` routes; the app runs entirely on `ChatMessage` / `/api/messages`.
+
+
 ## [Phase 1] — Reliability & Quality (الموثوقية والجودة)
 
 Branch: `feat/phase-1`. QA gate: **54 tests green**, coverage **81% lines / 79% statements / 71% branches** on the critical routes + reliability layer (gate ≥60%).

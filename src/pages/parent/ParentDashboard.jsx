@@ -2,14 +2,49 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users, BarChart2, Calendar, LogOut, Zap, User,
-  CheckCircle, XCircle, AlertCircle, BookOpen, Clock, FileText, Mail
+  CheckCircle, XCircle, AlertCircle, BookOpen, Clock, FileText, Mail, Paperclip, Download
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleContext';
 import LanguageToggle from '../../components/common/LanguageToggle';
 import NotificationBell from '../../components/common/NotificationBell';
 
+// Authenticated download: /api/files/:id/download is behind JWT; a plain <a href>
+// won't send the token, so fetch with the header and trigger a blob download.
+async function downloadAttachment(id, name, token) {
+  try {
+    const res = await fetch(`/api/files/${id}/download`, { headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name || 'file';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch { /* ignore */ }
+}
+
+// Upload a file, returning its attachment _id (or null on failure).
+async function uploadFile(file, token, context) {
+  const fd = new FormData();
+  fd.append('file', file);
+  if (context) fd.append('context', context);
+  const res = await fetch('/api/files/upload', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+    body: fd,
+  });
+  if (!res.ok) return null;
+  const d = await res.json();
+  return d._id;
+}
+
 const ParentDashboard = () => {
   const { user, logout } = useAuth();
+  const { t } = useLocale();
   const navigate = useNavigate();
   const [children, setChildren] = useState([]);
   const [selectedChild, setSelectedChild] = useState(null);
@@ -22,6 +57,7 @@ const ParentDashboard = () => {
   const [activeChat, setActiveChat] = useState(null);
   const [thread, setThread] = useState([]);
   const [msgText, setMsgText] = useState('');
+  const [msgFile, setMsgFile] = useState(null);
   const [msgSearch, setMsgSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -48,11 +84,11 @@ const ParentDashboard = () => {
           fetchChildDetails(data[0]._id);
         }
       } else {
-        setError(data.message || 'Failed to fetch children');
+        setError(data.message || t('parent.fetchFailed'));
       }
     } catch (err) {
       console.error(err);
-      setError('Connection error fetching children profile');
+      setError(t('parent.connError'));
     }
     setLoading(false);
   };
@@ -101,9 +137,9 @@ const ParentDashboard = () => {
     const res = await fetch(`/api/finance/invoices/${invoiceId}/checkout`, { method: 'POST', headers });
     const d = await res.json();
     if (res.ok) {
-      alert(`✅ Paid (test mode). Ref: ${d.reference}`);
+      alert(`✅ ${t('parent.paidToast')} ${d.reference}`);
       fetchChildDetails(selectedChild._id);
-    } else alert(d.message || 'Payment failed');
+    } else alert(d.message || t('parent.paymentFailed'));
   };
 
   const viewReportCard = async (childId) => {
@@ -127,18 +163,21 @@ const ParentDashboard = () => {
 
   const sendMsg = async (e) => {
     e.preventDefault();
-    if (!msgText.trim() || !activeChat) return;
-    const res = await fetch('/api/messages', { method: 'POST', headers, body: JSON.stringify({ toId: activeChat.id, body: msgText }) });
-    if (res.ok) { setMsgText(''); openChat(activeChat); }
+    if ((!msgText.trim() && !msgFile) || !activeChat) return;
+    let attachmentId = null;
+    if (msgFile) attachmentId = await uploadFile(msgFile, token, 'message');
+    const res = await fetch('/api/messages', { method: 'POST', headers, body: JSON.stringify({ toId: activeChat.id, body: msgText, attachmentId }) });
+    if (res.ok) { setMsgText(''); setMsgFile(null); openChat(activeChat); }
   };
 
-  // ---- School bus: report child won't ride tomorrow
-  const markBusAbsentTomorrow = async () => {
-    if (!selectedChild) return;
-    const res = await fetch('/api/bus/absence', { method: 'POST', headers, body: JSON.stringify({ studentId: selectedChild._id }) });
+  // ---- School bus: report a specific child won't ride tomorrow
+  const markBusAbsentTomorrow = async (child) => {
+    const kid = child || selectedChild;
+    if (!kid) return;
+    const res = await fetch('/api/bus/absence', { method: 'POST', headers, body: JSON.stringify({ studentId: kid._id }) });
     const d = await res.json();
-    if (res.ok) alert(`✅ ${selectedChild.name} has been removed from tomorrow's bus route. The supervisor's list and map are updated.`);
-    else alert(d.message || 'This student is not registered on a school bus.');
+    if (res.ok) alert(`✅ ${kid.name} ${t('parent.bus.success')}`);
+    else alert(d.message || t('parent.bus.notOnRoute'));
   };
 
   const handleLogout = () => {
@@ -150,7 +189,7 @@ const ParentDashboard = () => {
     return (
       <div style={styles.loadingContainer}>
         <div style={styles.spinner} />
-        <p style={{ color: '#64748b', marginTop: '1rem' }}>Loading children details...</p>
+        <p style={{ color: '#64748b', marginTop: '1rem' }}>{t('parent.loading')}</p>
       </div>
     );
   }
@@ -167,14 +206,14 @@ const ParentDashboard = () => {
         <div className="container" style={styles.headerContent}>
           <div style={styles.logoArea}>
             <img src="/novora-logo.png" alt="Novora" style={{ height: 26, width: 'auto', display: 'block' }} />
-            <span style={styles.roleBadge}>Parent</span>
+            <span style={styles.roleBadge}>{t('parent.role')}</span>
           </div>
           <div style={styles.userArea}>
             <LanguageToggle />
             <NotificationBell />
             <div style={styles.userAvatar}><User size={20} /></div>
             <span style={styles.userName}>{user?.name}</span>
-            <button onClick={handleLogout} style={styles.btnLogout} title="Logout"><LogOut size={20} /></button>
+            <button onClick={handleLogout} style={styles.btnLogout} title={t('common.logout')}><LogOut size={20} /></button>
           </div>
         </div>
       </header>
@@ -188,13 +227,13 @@ const ParentDashboard = () => {
         ) : children.length === 0 ? (
           <div style={styles.emptyState}>
             <Users size={48} style={{ color: '#cbd5e1' }} />
-            <p>No student profiles linked to this parent account.</p>
+            <p>{t('parent.noChildren')}</p>
           </div>
         ) : (
           <div style={styles.dashboardGrid}>
             {/* Sidebar with children selector */}
             <div style={styles.sidebar}>
-              <h3 style={styles.sidebarTitle}>Your Children</h3>
+              <h3 style={styles.sidebarTitle}>{t('parent.yourChildren')}</h3>
               <div style={styles.childrenList}>
                 {children.map(child => (
                   <button
@@ -218,16 +257,16 @@ const ParentDashboard = () => {
             {/* Main Area showing selected child stats & reports */}
             <div style={styles.detailsArea}>
               <div style={styles.welcomeCard} className="card">
-                <h2>Tracking performance for <span className="text-gradient">{selectedChild?.name}</span></h2>
+                <h2>{t('parent.trackingFor')} <span className="text-gradient">{selectedChild?.name}</span></h2>
                 {classroom ? (
                   <p style={{ color: '#64748b', marginTop: '0.25rem' }}>
-                    Enrolled in: <strong>{classroom.name}</strong>
+                    {t('parent.enrolledIn')} <strong>{classroom.name}</strong>
                   </p>
                 ) : (
-                  <p style={{ color: '#94a3b8', marginTop: '0.25rem' }}>No active classroom enrollment found.</p>
+                  <p style={{ color: '#94a3b8', marginTop: '0.25rem' }}>{t('parent.noEnrollment')}</p>
                 )}
                 <button onClick={() => viewReportCard(selectedChild._id)} style={styles.reportCardBtn}>
-                  <FileText size={16} /> View Report Card
+                  <FileText size={16} /> {t('parent.viewReportCard')}
                 </button>
               </div>
 
@@ -236,7 +275,7 @@ const ParentDashboard = () => {
                 <div style={styles.statCard} className="card">
                   <div style={styles.statIcon}><BarChart2 size={24} /></div>
                   <div>
-                    <span style={styles.statLabel}>Completed Chapters</span>
+                    <span style={styles.statLabel}>{t('parent.completedChapters')}</span>
                     <span style={styles.statValue}>{progress.length}</span>
                   </div>
                 </div>
@@ -244,7 +283,7 @@ const ParentDashboard = () => {
                 <div style={styles.statCard} className="card">
                   <div style={{ ...styles.statIcon, color: '#10b981', background: '#ecfdf5' }}><Calendar size={24} /></div>
                   <div>
-                    <span style={styles.statLabel}>Attendance Rate</span>
+                    <span style={styles.statLabel}>{t('parent.attendanceRate')}</span>
                     <span style={styles.statValue}>{attendanceRate}%</span>
                   </div>
                 </div>
@@ -255,17 +294,17 @@ const ParentDashboard = () => {
                 <div style={{ ...styles.reportCard, flex: 1.5 }} className="card">
                   <h3 style={styles.cardTitle}>
                     <BookOpen size={20} style={{ color: 'var(--brand-primary)' }} />
-                    Chapter Progression
+                    {t('parent.chapterProgression')}
                   </h3>
                   {progress.length === 0 ? (
-                    <p style={styles.emptyText}>No chapter progression history available.</p>
+                    <p style={styles.emptyText}>{t('parent.noProgression')}</p>
                   ) : (
                     <div style={styles.historyList}>
                       {progress.map((p, idx) => (
                         <div key={p._id || idx} style={styles.historyItem}>
                           <div style={styles.historyMeta}>
-                            <strong>{p.chapterId?.title || 'General Module'}</strong>
-                            <small>{p.completedAt ? new Date(p.completedAt).toLocaleDateString() : 'Active'}</small>
+                            <strong>{p.chapterId?.title || t('parent.generalModule')}</strong>
+                            <small>{p.completedAt ? new Date(p.completedAt).toLocaleDateString() : t('parent.active')}</small>
                           </div>
                           <span style={styles.xpBadge}>+{p.xp} XP</span>
                         </div>
@@ -278,10 +317,10 @@ const ParentDashboard = () => {
                 <div style={{ ...styles.reportCard, flex: 1 }} className="card">
                   <h3 style={styles.cardTitle}>
                     <Clock size={20} style={{ color: '#10b981' }} />
-                    Recent Attendance
+                    {t('parent.recentAttendance')}
                   </h3>
                   {attendance.length === 0 ? (
-                    <p style={styles.emptyText}>No attendance records registered yet.</p>
+                    <p style={styles.emptyText}>{t('parent.noAttendance')}</p>
                   ) : (
                     <div style={styles.historyList}>
                       {attendance.slice(0, 10).map((a, idx) => (
@@ -305,22 +344,22 @@ const ParentDashboard = () => {
               <div style={styles.reportCard} className="card">
                 <h3 style={styles.cardTitle}>
                   <BarChart2 size={20} style={{ color: 'var(--brand-primary)' }} />
-                  Fees & Invoices
+                  {t('parent.feesInvoices')}
                 </h3>
                 {invoices.length === 0 ? (
-                  <p style={styles.emptyText}>No invoices for this student.</p>
+                  <p style={styles.emptyText}>{t('parent.noInvoices')}</p>
                 ) : (
                   <div style={styles.historyList}>
                     {invoices.map(inv => (
                       <div key={inv._id} style={styles.historyItem}>
                         <div style={styles.historyMeta}>
                           <strong>{inv.description}</strong>
-                          <small>Due {new Date(inv.dueDate).toLocaleDateString()} · {inv.amount}</small>
+                          <small>{t('parent.due')} {new Date(inv.dueDate).toLocaleDateString()} · {inv.amount}</small>
                         </div>
                         {inv.status === 'paid' ? (
-                          <span style={{ ...styles.statusBadge, background: '#ecfdf5', color: '#10b981' }}>paid</span>
+                          <span style={{ ...styles.statusBadge, background: '#ecfdf5', color: '#10b981' }}>{t('parent.paid')}</span>
                         ) : (
-                          <button onClick={() => payNow(inv._id)} style={styles.payBtn}>Pay now</button>
+                          <button onClick={() => payNow(inv._id)} style={styles.payBtn}>{t('parent.payNow')}</button>
                         )}
                       </div>
                     ))}
@@ -332,26 +371,30 @@ const ParentDashboard = () => {
               <div style={styles.reportCard} className="card">
                 <h3 style={styles.cardTitle}>
                   <Calendar size={20} style={{ color: 'var(--brand-primary)' }} />
-                  School Bus
+                  {t('parent.bus.title')}
                 </h3>
                 <p style={{ color: '#64748b', fontSize: '0.9rem', margin: '0 0 0.75rem' }}>
-                  If <strong>{selectedChild?.name}</strong> will not use the school bus tomorrow, let the supervisor know — they'll be removed from tomorrow's route and map.
+                  {t('parent.bus.noticePrefix')} <strong>{selectedChild?.name}</strong> {t('parent.bus.notice')}
                 </p>
-                <button onClick={markBusAbsentTomorrow} style={{ ...styles.payBtn, background: '#ef4444' }}>
-                  🚌 My child will not use the bus tomorrow
-                </button>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  {children.map(child => (
+                    <button key={child._id} onClick={() => markBusAbsentTomorrow(child)} style={{ ...styles.payBtn, background: '#ef4444', textAlign: 'start' }}>
+                      🚌 {child.name} — {t('parent.bus.cancelTomorrow')}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {/* Messages with school */}
               <div style={styles.reportCard} className="card">
                 <h3 style={styles.cardTitle}>
                   <Mail size={20} style={{ color: 'var(--brand-primary)' }} />
-                  Messages
+                  {t('parent.messages')}
                 </h3>
                 <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                   <div style={{ minWidth: 160 }}>
-                    <input type="text" value={msgSearch} onChange={e => setMsgSearch(e.target.value)} placeholder="🔍 Search name…" style={{ ...styles.msgInput, marginBottom: '0.5rem', width: '100%' }} />
-                    {contacts.length === 0 && <p style={styles.emptyText}>No contacts.</p>}
+                    <input type="text" value={msgSearch} onChange={e => setMsgSearch(e.target.value)} placeholder={`🔍 ${t('common.searchName')}`} style={{ ...styles.msgInput, marginBottom: '0.5rem', width: '100%' }} />
+                    {contacts.length === 0 && <p style={styles.emptyText}>{t('common.noContacts')}</p>}
                     {contacts.filter(c => c.name.toLowerCase().includes(msgSearch.toLowerCase())).map(c => (
                       <button key={c.id} onClick={() => openChat(c)} style={{
                         ...styles.contactBtn,
@@ -363,18 +406,30 @@ const ParentDashboard = () => {
                   </div>
                   <div style={{ flex: 1, minWidth: 240 }}>
                     {!activeChat ? (
-                      <p style={styles.emptyText}>Select a contact to message.</p>
+                      <p style={styles.emptyText}>{t('common.selectContact')}</p>
                     ) : (
                       <>
                         <div style={styles.threadBox}>
                           {thread.map(m => (
-                            <div key={m._id} style={{ ...styles.bubble, ...(m.mine ? styles.bubbleMine : styles.bubbleTheirs) }}>{m.body}</div>
+                            <div key={m._id} style={{ ...styles.bubble, ...(m.mine ? styles.bubbleMine : styles.bubbleTheirs) }}>
+                              {m.body}
+                              {m.attachmentId && (
+                                <button type="button" onClick={() => downloadAttachment(m.attachmentId._id, m.attachmentId.originalName, token)} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.3rem', background: 'none', border: 'none', color: m.mine ? '#fff' : 'var(--brand-primary)', textDecoration: 'underline', cursor: 'pointer', fontSize: '0.8rem', fontFamily: 'inherit', padding: 0 }}>
+                                  <Download size={14} /> {m.attachmentId.originalName || t('common.download')}
+                                </button>
+                              )}
+                            </div>
                           ))}
                         </div>
-                        <form onSubmit={sendMsg} style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem' }}>
-                          <input value={msgText} onChange={e => setMsgText(e.target.value)} placeholder="Type a message…" style={styles.msgInput} />
-                          <button type="submit" style={styles.payBtn}>Send</button>
+                        <form onSubmit={sendMsg} style={{ display: 'flex', gap: '0.5rem', marginTop: '0.5rem', alignItems: 'center' }}>
+                          <label title={t('common.attachFile')} style={{ display: 'flex', cursor: 'pointer', color: msgFile ? 'var(--brand-primary)' : '#94a3b8' }}>
+                            <Paperclip size={18} />
+                            <input type="file" onChange={e => setMsgFile(e.target.files?.[0] || null)} style={{ display: 'none' }} />
+                          </label>
+                          <input value={msgText} onChange={e => setMsgText(e.target.value)} placeholder={t('common.typeMessage')} style={styles.msgInput} />
+                          <button type="submit" style={styles.payBtn}>{t('common.send')}</button>
                         </form>
+                        {msgFile && <small style={{ color: '#64748b', display: 'block', marginTop: '0.25rem' }}>{msgFile.name}</small>}
                       </>
                     )}
                   </div>
@@ -388,15 +443,15 @@ const ParentDashboard = () => {
       {reportCard && (
         <div style={styles.modalBackdrop} onClick={() => setReportCard(null)}>
           <div style={styles.modalCard} onClick={e => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>Report Card — {reportCard.student.name}</h3>
+            <h3 style={{ marginTop: 0 }}>{t('parent.reportCard.title')} {reportCard.student.name}</h3>
             <p style={{ color: '#64748b', marginTop: '-0.5rem' }}>{reportCard.student.class || '—'}</p>
             <div style={styles.rcStats}>
-              <div style={styles.rcStat}><strong style={{ fontSize: '1.4rem', color: 'var(--brand-primary)' }}>{reportCard.overallAverage ?? '—'}</strong><div>Average</div></div>
-              <div style={styles.rcStat}><strong style={{ fontSize: '1.4rem', color: 'var(--brand-primary)' }}>{reportCard.attendance.rate}%</strong><div>Attendance</div></div>
-              <div style={styles.rcStat}><strong style={{ fontSize: '1.4rem', color: 'var(--brand-primary)' }}>{reportCard.incidents.length}</strong><div>Incidents</div></div>
+              <div style={styles.rcStat}><strong style={{ fontSize: '1.4rem', color: 'var(--brand-primary)' }}>{reportCard.overallAverage ?? '—'}</strong><div>{t('parent.reportCard.average')}</div></div>
+              <div style={styles.rcStat}><strong style={{ fontSize: '1.4rem', color: 'var(--brand-primary)' }}>{reportCard.attendance.rate}%</strong><div>{t('parent.reportCard.attendance')}</div></div>
+              <div style={styles.rcStat}><strong style={{ fontSize: '1.4rem', color: 'var(--brand-primary)' }}>{reportCard.incidents.length}</strong><div>{t('parent.reportCard.incidents')}</div></div>
             </div>
             {reportCard.subjects.length === 0 ? (
-              <p style={styles.emptyText}>No grades recorded yet.</p>
+              <p style={styles.emptyText}>{t('parent.reportCard.noGrades')}</p>
             ) : (
               <div style={styles.historyList}>
                 {reportCard.subjects.map((s, i) => (
@@ -404,7 +459,7 @@ const ParentDashboard = () => {
                 ))}
               </div>
             )}
-            <button onClick={() => setReportCard(null)} style={{ ...styles.payBtn, marginTop: '1rem' }}>Close</button>
+            <button onClick={() => setReportCard(null)} style={{ ...styles.payBtn, marginTop: '1rem' }}>{t('common.close')}</button>
           </div>
         </div>
       )}

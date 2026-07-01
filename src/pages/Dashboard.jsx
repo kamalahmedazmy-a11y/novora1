@@ -13,19 +13,40 @@ import {
     X,
     Calendar,
     Clock,
-    FileText
+    FileText,
+    Download
 } from 'lucide-react';
 import StatsOverview from '../components/dashboard/StatsOverview';
 import ProgressDashboard from '../components/dashboard/ProgressDashboard';
 import { useAuth } from '../context/AuthContext';
 import { useProgress } from '../context/ProgressContext';
 import { useSchool } from '../context/SchoolContext';
+import { useLocale } from '../context/LocaleContext';
 import LanguageToggle from '../components/common/LanguageToggle';
 import NotificationBell from '../components/common/NotificationBell';
+
+// Authenticated download: /api/files/:id/download is behind JWT, so a plain
+// <a href> won't send the token. Fetch with the header, then trigger a blob download.
+async function downloadAttachment(id, name, token) {
+    try {
+        const res = await fetch(`/api/files/${id}/download`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) return;
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = name || 'file';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    } catch { /* ignore */ }
+}
 
 const Dashboard = () => {
     const { user, logout } = useAuth();
     const { school } = useSchool();
+    const { t } = useLocale();
     const {
         chapters,
         completedChapters,
@@ -72,9 +93,9 @@ const Dashboard = () => {
         });
         const d = await res.json();
         if (res.ok) {
-            alert(`✅ Score: ${d.score}% — ${d.passed ? 'Passed' : 'Failed'}`);
+            alert(`✅ ${t('student.examScore')} ${d.score}% — ${d.passed ? t('student.examPassed') : t('student.examFailed')}`);
             setTaking(null); setAnswers({}); loadExams();
-        } else alert(d.message || 'Submit failed');
+        } else alert(d.message || t('student.submitFailed'));
     };
 
     useEffect(() => {
@@ -153,8 +174,11 @@ const Dashboard = () => {
     const totalChaptersCount = chapters.length;
     const progressPercent = getProgressPercentage();
 
-    // Map day numbers to day names
-    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    // Map day numbers to localized short day names
+    const dayNames = [
+        t('student.days.sun'), t('student.days.mon'), t('student.days.tue'),
+        t('student.days.wed'), t('student.days.thu'), t('student.days.fri'), t('student.days.sat')
+    ];
 
     return (
         <div className="dashboard-container fade-in">
@@ -171,17 +195,17 @@ const Dashboard = () => {
                         <button
                             className={`btn-stats ${showStats ? 'active' : ''}`}
                             onClick={() => setShowStats(!showStats)}
-                            title="View Statistics"
+                            title={t('student.viewStats')}
                         >
                             {showStats ? <X size={20} /> : <BarChart2 size={20} />}
-                            <span className="btn-text">{showStats ? 'Close Stats' : 'My Stats'}</span>
+                            <span className="btn-text">{showStats ? t('student.closeStats') : t('student.myStats')}</span>
                         </button>
                         <div className="divider"></div>
                         <div className="user-avatar">
                             <User size={20} />
                         </div>
                         <span className="user-name">{user.name}</span>
-                        <button onClick={handleLogout} className="btn-logout" title="Logout">
+                        <button onClick={handleLogout} className="btn-logout" title={t('common.logout')}>
                             <LogOut size={20} />
                         </button>
                     </div>
@@ -190,21 +214,21 @@ const Dashboard = () => {
 
             <main className="container dashboard-main">
                 <section className="welcome-section slide-in-down">
-                    <h1>Ready to learn, <span className="text-gradient">{user.name.split(' ')[0]}</span>?</h1>
+                    <h1>{t('student.readyToLearn')} <span className="text-gradient">{user.name.split(' ')[0]}</span>?</h1>
                     {classroom ? (
-                        <p>Classroom: <strong>{classroom.name}</strong> • Homeroom Teacher: <strong>{classroom.homeroomTeacherId?.name || 'N/A'}</strong></p>
+                        <p>{t('student.classroom')} <strong>{classroom.name}</strong> • {t('student.homeroomTeacher')} <strong>{classroom.homeroomTeacherId?.name || 'N/A'}</strong></p>
                     ) : (
-                        <p>Welcome to Novora Multi-Tenant LMS portal.</p>
+                        <p>{t('student.welcome')}</p>
                     )}
                 </section>
 
                 <section className="card" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
                     <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <BookOpen size={20} style={{ color: 'var(--brand-primary)' }} /> Homework ({homework.length})
+                        <BookOpen size={20} style={{ color: 'var(--brand-primary)' }} /> {t('student.homework')} ({homework.length})
                     </h3>
                     {homework.length === 0 ? (
                         <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '0.5rem 0 0' }}>
-                            No homework assigned.
+                            {t('student.noHomework')}
                         </p>
                     ) : (
                         homework.map(h => (
@@ -216,6 +240,11 @@ const Dashboard = () => {
                                         {h.teacherId?.name ? ' · ' + h.teacherId.name : ''}
                                         {h.description ? ' · ' + h.description : ''}
                                     </div>
+                                    {h.attachmentId && (
+                                        <button type="button" onClick={() => downloadAttachment(h.attachmentId._id, h.attachmentId.originalName, token)} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.3rem', background: 'none', border: 'none', color: 'var(--brand-primary)', cursor: 'pointer', fontSize: '0.8rem', fontFamily: 'inherit', padding: 0 }}>
+                                            <Download size={14} /> {h.attachmentId.originalName || t('common.download')}
+                                        </button>
+                                    )}
                                 </div>
                                 <span style={{ fontSize: '0.8rem', color: '#7c3aed', whiteSpace: 'nowrap' }}>
                                     {h.dueDate ? new Date(h.dueDate).toLocaleDateString() : ''}
@@ -228,10 +257,10 @@ const Dashboard = () => {
                 {/* Exams */}
                 <section className="card" style={{ padding: '1.25rem', marginBottom: '1.5rem' }}>
                     <h3 style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <FileText size={20} style={{ color: 'var(--brand-primary)' }} /> Exams ({studentExams.length})
+                        <FileText size={20} style={{ color: 'var(--brand-primary)' }} /> {t('student.exams')} ({studentExams.length})
                     </h3>
                     {studentExams.length === 0 ? (
-                        <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '0.5rem 0 0' }}>No exams available.</p>
+                        <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: '0.5rem 0 0' }}>{t('student.noExams')}</p>
                     ) : (
                         studentExams.map(ex => {
                             const lastScore = ex.attempts && ex.attempts.length ? ex.attempts[0].score : null;
@@ -240,15 +269,15 @@ const Dashboard = () => {
                                     <div>
                                         <strong>{ex.title}</strong>
                                         <div style={{ fontSize: '0.82rem', color: '#64748b' }}>
-                                            {ex.subjectId?.title || ''}{ex.teacherId?.name ? ' · ' + ex.teacherId.name : ''} · {ex.questions?.length || 0} Qs
+                                            {ex.subjectId?.title || ''}{ex.teacherId?.name ? ' · ' + ex.teacherId.name : ''} · {ex.questions?.length || 0} {t('student.questionsShort')}
                                         </div>
                                     </div>
                                     {lastScore !== null ? (
                                         <span style={{ fontSize: '0.85rem', fontWeight: 700, color: lastScore >= (ex.passingScore || 50) ? '#10b981' : '#ef4444' }}>{lastScore}%</span>
                                     ) : (ex.questions && ex.questions.length > 0) ? (
-                                        <button onClick={() => { setTaking(ex); setAnswers({}); }} style={{ padding: '0.4rem 0.9rem', background: 'var(--brand-primary)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}>Take</button>
+                                        <button onClick={() => { setTaking(ex); setAnswers({}); }} style={{ padding: '0.4rem 0.9rem', background: 'var(--brand-primary)', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}>{t('student.take')}</button>
                                     ) : (
-                                        <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>No questions yet</span>
+                                        <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{t('student.noQuestions')}</span>
                                     )}
                                 </div>
                             );
@@ -289,9 +318,9 @@ const Dashboard = () => {
                                                 <Activity size={24} />
                                             </div>
                                             <div>
-                                                <h2>Subject Progression</h2>
+                                                <h2>{t('student.subjectProgression')}</h2>
                                                 <p className="subtitle">
-                                                    {completedCount} of {totalChaptersCount} modules completed
+                                                    {completedCount} / {totalChaptersCount} {t('student.modulesCompleted')}
                                                 </p>
                                             </div>
                                         </div>
@@ -308,12 +337,12 @@ const Dashboard = () => {
                                 </section>
 
                                 {/* Course Modules Grid */}
-                                <h2 className="section-title fade-in-up">Course Modules</h2>
+                                <h2 className="section-title fade-in-up">{t('student.courseModules')}</h2>
                                 {progressLoading ? (
-                                    <p style={{ color: '#64748b' }}>Loading modules...</p>
+                                    <p style={{ color: '#64748b' }}>{t('student.loadingModules')}</p>
                                 ) : chapters.length === 0 ? (
                                     <div className="card" style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
-                                        No chapters uploaded for this subject yet.
+                                        {t('student.noChapters')}
                                     </div>
                                 ) : (
                                     <section className="chapters-grid">
@@ -328,7 +357,7 @@ const Dashboard = () => {
                                                     style={{ animationDelay: `${index * 100}ms` }}
                                                 >
                                                     <div className="card-status-bar">
-                                                        <span className="chapter-id">Order {chapter.order || index + 1}</span>
+                                                        <span className="chapter-id">{t('student.order')} {chapter.order || index + 1}</span>
                                                         {completed ? (
                                                             <CheckCircle size={20} className="status-icon completed" />
                                                         ) : locked ? (
@@ -349,17 +378,17 @@ const Dashboard = () => {
                                                                         <div className="icon-gradient-wrapper">
                                                                             <BookOpen size={18} />
                                                                         </div>
-                                                                        Review
+                                                                        {t('student.review')}
                                                                     </>
                                                                 ) : (
                                                                     <>
-                                                                        <PlayCircle size={18} /> Start
+                                                                        <PlayCircle size={18} /> {t('student.start')}
                                                                     </>
                                                                 )}
                                                             </Link>
                                                         ) : (
                                                             <button disabled className="btn-locked">
-                                                                <Lock size={16} /> Locked
+                                                                <Lock size={16} /> {t('student.locked')}
                                                             </button>
                                                         )}
                                                     </div>
@@ -375,28 +404,28 @@ const Dashboard = () => {
                                 <div className="card" style={{ padding: '1.5rem', background: 'rgba(255,255,255,0.7)' }}>
                                     <h3 style={styles.sidebarTitle}>
                                         <Calendar size={18} style={{ color: 'var(--brand-primary)' }} />
-                                        Weekly Timetable
+                                        {t('student.weeklyTimetable')}
                                     </h3>
                                     {schedule.length === 0 ? (
                                         <p style={{ color: '#94a3b8', fontSize: '0.9rem', textAlign: 'center', marginTop: '1rem' }}>
-                                            No weekly lectures scheduled.
+                                            {t('student.noLectures')}
                                         </p>
                                     ) : (
                                         <div style={styles.scheduleTimeline}>
                                             {schedule.map((s, idx) => (
                                                 <div key={idx} style={styles.scheduleItem}>
                                                     <div style={styles.scheduleDayBadge}>
-                                                        {dayNames[s.dayOfWeek]?.slice(0, 3)}
+                                                        {dayNames[s.dayOfWeek]}
                                                     </div>
                                                     <div style={{ flex: 1 }}>
                                                         <strong style={{ fontSize: '0.95rem', color: '#1e293b' }}>
-                                                            {s.subjectId?.title || 'Lecture'}
+                                                            {s.subjectId?.title || t('student.lecture')}
                                                         </strong>
                                                         <span style={styles.scheduleTime}>
                                                             <Clock size={12} /> {s.startTime} – {s.endTime}
                                                         </span>
                                                         <span style={styles.scheduleTeacher}>
-                                                            Teacher: {s.teacherId?.name || 'Staff'}
+                                                            {t('student.teacherLabel')} {s.teacherId?.name || t('student.staff')}
                                                         </span>
                                                     </div>
                                                 </div>

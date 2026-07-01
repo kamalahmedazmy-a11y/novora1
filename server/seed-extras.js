@@ -13,7 +13,6 @@ import School from './models/School.js';
 import Schedule from './models/Schedule.js';
 import Classroom from './models/Classroom.js';
 import Task from './models/Task.js';
-import Message from './models/Message.js';
 import Staff from './models/Staff.js';
 
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -63,34 +62,8 @@ async function main() {
     }
     console.log('Created sample tasks:', madeTasks);
 
-    // 3. sample parent message threads
-    const parents = await User.find({ schoolId, role: 'parent', email: /@demo\.novora\.com$/ }).limit(3);
-    await Message.deleteMany({ schoolId });
-    const threads = [
-        ['Parent-teacher meeting', 'Dear parent, we invite you to the meeting next Thursday at 5 PM.', 'Thank you, I will attend.'],
-        ['Absence follow-up', 'We noticed your child was absent. Is everything okay?', 'Yes, a doctor appointment. Back tomorrow.'],
-        ['Fee reminder', 'Friendly reminder: term fees are due by month end.', null],
-    ];
-    let madeMsgs = 0;
-    for (let i = 0; i < parents.length; i++) {
-        const p = parents[i];
-        const [subj, adminBody, reply] = threads[i];
-        const t0 = new Date(Date.now() - (i + 1) * 86400000);
-        await Message.create({
-            schoolId, parentId: p._id, adminId: admin._id, sender: 'admin',
-            subject: subj, body: adminBody, readAt: new Date(), createdAt: t0,
-        });
-        madeMsgs++;
-        if (reply) {
-            const t1 = new Date(t0.getTime() + 3600000);
-            await Message.create({
-                schoolId, parentId: p._id, adminId: admin._id, sender: 'parent',
-                subject: 'Re: ' + subj, body: reply, readAt: null, createdAt: t1,
-            });
-            madeMsgs++;
-        }
-    }
-    console.log('Created sample messages:', madeMsgs);
+    // 3. (removed) legacy parent-message seeding — messaging now runs on
+    //    ChatMessage via /api/messages; the old Message model was deleted.
 
     // 4. non-teaching staff
     await Staff.deleteMany({ schoolId });

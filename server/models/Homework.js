@@ -34,6 +34,11 @@ const homeworkSchema = new mongoose.Schema({
     },
     dueDate: {
         type: Date
+    },
+    attachmentId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Attachment',
+        default: null
     }
 }, { timestamps: true });
 
