@@ -7,8 +7,48 @@ import protect from '../middleware/authMiddleware.js';
 import { allowRoles } from '../middleware/roleMiddleware.js';
 import { schoolOf } from '../utils/requestContext.js';
 import { isPaginated } from '../utils/paginate.js';
+import { createCheckoutSession, verifyAndParseWebhook } from '../utils/payments.js';
 
 const router = express.Router();
+
+// Mark an invoice paid idempotently. Shared by the webhook.
+async function markInvoicePaid(invoice) {
+    if (invoice.status === 'paid') return invoice; // idempotent no-op
+    invoice.paidAmount = invoice.amount;
+    invoice.status = 'paid';
+    invoice.paidAt = new Date();
+    await invoice.save();
+    return invoice;
+}
+
+// PUBLIC payment webhook — declared BEFORE `router.use(protect)` so it is
+// unauthenticated. In sandbox mode this is how a payment "completes"; a client
+// POSTs { invoiceId } (optionally with query ?invoiceId=) and the referenced
+// invoice is marked paid idempotently. For Stripe, signature verification is a
+// production TODO inside verifyAndParseWebhook.
+// POST /api/finance/webhook
+router.post('/webhook', async (req, res) => {
+    try {
+        const signature = req.headers['stripe-signature'];
+        const parsed = verifyAndParseWebhook(req.body, signature);
+        const invoiceId = parsed.invoiceId || req.query.invoiceId;
+        if (!parsed.paid || !invoiceId) {
+            return res.status(200).json({ received: true, applied: false });
+        }
+
+        // The webhook is unauthenticated so there is no tenant context; query by
+        // _id only (invoice ids are unguessable ObjectIds).
+        const invoice = await Invoice.findById(invoiceId);
+        if (!invoice) return res.status(200).json({ received: true, applied: false });
+
+        await markInvoicePaid(invoice);
+        return res.status(200).json({ received: true, applied: true, invoiceId: String(invoice._id) });
+    } catch (e) {
+        // Always 200 so providers don't retry-storm on our bugs.
+        return res.status(200).json({ received: true, applied: false, error: e.message });
+    }
+});
+
 router.use(protect);
 
 
@@ -220,11 +260,12 @@ router.get('/summary', allowRoles('school_admin', 'super_admin'), async (req, re
     } catch (e) { res.status(500).json({ message: e.message }); }
 });
 
-// Online checkout for a single invoice (parent pays own child's, or student self).
-// TEST MODE: with no payment-gateway keys configured we simulate a successful
-// charge and mark the invoice paid. To go live, set STRIPE_SECRET and create a
-// real Checkout Session / PaymentIntent here, then mark paid in the webhook.
-// POST /api/finance/invoices/:id/checkout
+// Start online checkout for a single invoice (parent pays own child's, or
+// student self, or admin). Returns a payment session; the invoice is marked paid
+// later by POST /api/finance/webhook. In sandbox mode (no STRIPE_SECRET_KEY) the
+// returned url points back at the webhook so payment is fully testable with zero
+// external accounts.
+// POST /api/finance/invoices/:id/checkout { successUrl?, cancelUrl? }
 router.post('/invoices/:id/checkout', async (req, res) => {
     try {
         const schoolId = schoolOf(req);
@@ -239,25 +280,25 @@ router.post('/invoices/:id/checkout', async (req, res) => {
             (role === 'student' && String(invoice.studentId) === String(req.user._id));
         if (!ownsIt) return res.status(403).json({ message: 'Not allowed to pay this invoice' });
 
-        const live = !!process.env.STRIPE_SECRET;
-        if (live) {
-            // SEAM: create a real Stripe Checkout Session and return its URL.
-            // const stripe = (await import('stripe')).default(process.env.STRIPE_SECRET);
-            // const session = await stripe.checkout.sessions.create({ ... });
-            // return res.json({ testMode: false, url: session.url });
+        if (invoice.status === 'paid') {
+            return res.status(400).json({ message: 'Invoice is already paid' });
         }
 
-        // TEST MODE: simulate a successful payment.
         const due = invoice.amount - (invoice.paidAmount || 0);
-        invoice.paidAmount = invoice.amount;
-        invoice.status = 'paid';
-        invoice.paidAt = new Date();
-        await invoice.save();
+        const session = await createCheckoutSession({
+            invoiceId: String(invoice._id),
+            amount: due,
+            currency: process.env.PAYMENT_CURRENCY || 'usd',
+            schoolId: String(schoolId),
+            successUrl: req.body.successUrl,
+            cancelUrl: req.body.cancelUrl,
+        });
+
         res.json({
-            testMode: true,
-            reference: 'TEST-' + Math.random().toString(36).slice(2, 10).toUpperCase(),
-            charged: due,
-            invoice,
+            url: session.url,
+            sessionId: session.sessionId,
+            provider: session.provider,
+            sandbox: session.sandbox,
         });
     } catch (e) { res.status(500).json({ message: e.message }); }
 });

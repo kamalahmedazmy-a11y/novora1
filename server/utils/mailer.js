@@ -7,16 +7,37 @@
  *
  * To go live:
  *   - Email: set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS (and optionally
- *     MAIL_FROM) and run `npm i nodemailer`.
+ *     MAIL_FROM) and run `npm i nodemailer`; OR set SENDGRID_API_KEY and run
+ *     `npm i @sendgrid/mail`.
  *   - SMS:   set TWILIO_SID, TWILIO_TOKEN, TWILIO_FROM and run `npm i twilio`.
+ *   - WhatsApp: set TWILIO_SID, TWILIO_TOKEN, TWILIO_WHATSAPP_FROM and run
+ *     `npm i twilio`.
  *
- * Other features call sendEmail / sendSms; no caller changes are needed when
- * real providers are later enabled.
+ * Other features call sendEmail / sendSms / sendWhatsApp; no caller changes are
+ * needed when real providers are later enabled.
  */
 
-// Send an email. Uses SMTP (nodemailer) when configured, else logs to console.
+// Send an email. Uses SendGrid when configured, then SMTP (nodemailer), else
+// logs to console.
 export async function sendEmail({ to, subject, text, html } = {}) {
     if (!to) return { delivered: false, channel: 'skipped' };
+
+    if (process.env.SENDGRID_API_KEY) {
+        try {
+            const sgMail = (await import('@sendgrid/mail')).default;
+            sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+            await sgMail.send({
+                from: process.env.MAIL_FROM || 'no-reply@novora.com',
+                to,
+                subject,
+                text,
+                html,
+            });
+            return { delivered: true, channel: 'email' };
+        } catch (err) {
+            // Fall through to SMTP / console below.
+        }
+    }
 
     if (process.env.SMTP_HOST) {
         try {
@@ -67,5 +88,29 @@ export async function sendSms({ to, body } = {}) {
     }
 
     console.log('[mailer:console] SMS ->', to, '|', body);
+    return { delivered: false, channel: 'console' };
+}
+
+// Send a WhatsApp message. Uses Twilio's WhatsApp channel when configured, else
+// logs to console.
+export async function sendWhatsApp({ to, body } = {}) {
+    if (!to) return { delivered: false, channel: 'skipped' };
+
+    if (process.env.TWILIO_SID && process.env.TWILIO_TOKEN && process.env.TWILIO_WHATSAPP_FROM) {
+        try {
+            const twilio = (await import('twilio')).default;
+            const client = twilio(process.env.TWILIO_SID, process.env.TWILIO_TOKEN);
+            await client.messages.create({
+                from: 'whatsapp:' + process.env.TWILIO_WHATSAPP_FROM,
+                to: 'whatsapp:' + to,
+                body,
+            });
+            return { delivered: true, channel: 'whatsapp' };
+        } catch (err) {
+            // Fall through to the console fallback below.
+        }
+    }
+
+    console.log('[mailer:console] WHATSAPP ->', to, '|', body);
     return { delivered: false, channel: 'console' };
 }

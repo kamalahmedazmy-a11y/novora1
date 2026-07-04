@@ -9,6 +9,19 @@ export const dictionaries = {
     tagline: 'Be the spark',
     appName: 'Novora',
 
+    bus: {
+      live: {
+        toggle: 'Share your live location with parents',
+        start: 'Share live location',
+        stop: 'Stop sharing',
+        sharing: 'Sharing live location with parents',
+        noRoute: 'No route assigned — cannot share location.',
+        noGeo: 'Location is not available on this device.',
+        notConnected: 'Not connected to the live server yet.',
+        geoDenied: 'Location permission denied.',
+      },
+    },
+
     common: {
       search: 'Search…',
       loading: 'Loading…',
@@ -301,6 +314,10 @@ export const dictionaries = {
         cancelTomorrow: 'My child will not use the bus tomorrow',
         success: 'has been removed from tomorrow\'s bus route. The supervisor\'s list and map are updated.',
         notOnRoute: 'This student is not registered on a school bus.',
+        liveTitle: 'Live Bus Location',
+        live: 'LIVE',
+        waiting: 'Waiting for the bus to start sharing its location…',
+        lastUpdate: 'Last update:',
       },
       reportCard: {
         title: 'Report Card —',
@@ -352,6 +369,19 @@ export const dictionaries = {
   ar: {
     tagline: 'كن الشرارة',
     appName: 'نوفورا',
+
+    bus: {
+      live: {
+        toggle: 'شارك موقعك المباشر مع أولياء الأمور',
+        start: 'مشاركة الموقع المباشر',
+        stop: 'إيقاف المشاركة',
+        sharing: 'جارٍ مشاركة الموقع المباشر مع أولياء الأمور',
+        noRoute: 'لا يوجد مسار مُعيّن — لا يمكن مشاركة الموقع.',
+        noGeo: 'الموقع غير متاح على هذا الجهاز.',
+        notConnected: 'لم يتم الاتصال بالخادم المباشر بعد.',
+        geoDenied: 'تم رفض إذن الوصول إلى الموقع.',
+      },
+    },
 
     common: {
       search: 'ابحث…',
@@ -645,6 +675,10 @@ export const dictionaries = {
         cancelTomorrow: 'ابني لن يستخدم الحافلة غداً',
         success: 'تمت إزالته من مسار حافلة الغد. تم تحديث قائمة المشرف والخريطة.',
         notOnRoute: 'هذا الطالب غير مسجّل على حافلة مدرسية.',
+        liveTitle: 'موقع الحافلة المباشر',
+        live: 'مباشر',
+        waiting: 'في انتظار بدء الحافلة بمشاركة موقعها…',
+        lastUpdate: 'آخر تحديث:',
       },
       reportCard: {
         title: 'بطاقة التقرير —',

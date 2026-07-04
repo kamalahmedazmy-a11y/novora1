@@ -2,6 +2,18 @@
 
 All notable changes to Novora are documented here.
 
+## [Phase 3] — Real Integrations (التكاملات الحقيقية)
+
+Branch: `feat/phase-1`. Gate: **16 new tests** (`tests/phase3.test.js`), **87 tests green** total, `vite build` succeeds. Every integration follows the "optional provider + safe fallback" pattern already used by `mailer.js`: with no provider keys set, each feature runs fully in sandbox/local/console mode (testable with zero external accounts); setting the relevant env vars (documented in `.env.example`) switches it to the real provider with no caller-side changes.
+
+### Added
+- **Real payment gateway (3.1):** `server/utils/payments.js` — `createCheckoutSession` / `verifyAndParseWebhook`, Stripe when `STRIPE_SECRET_KEY` is set (lazy-imported, falls back to sandbox on any failure), sandbox otherwise (URL points back at the webhook so a payment can be completed end-to-end with no external account). `POST /api/finance/invoices/:id/checkout` now returns a session instead of simulating payment; `POST /api/finance/webhook` (public) marks the invoice paid idempotently.
+- **Real email (3.2):** `sendEmail` in `server/utils/mailer.js` now tries SendGrid (`SENDGRID_API_KEY`) before SMTP, then console.
+- **SMS/WhatsApp (3.3):** new `sendWhatsApp` in `mailer.js` via Twilio's WhatsApp channel (`TWILIO_WHATSAPP_FROM`); `notify.js` fans out WhatsApp alongside email/SMS.
+- **Push notifications (3.4):** `DeviceToken` model + `server/utils/push.js` (`sendPushToUser`, Firebase Cloud Messaging when configured, else console) + `server/routes/push.js` (`POST /register`, `POST /unregister`); wired into `notify.js` so every notification also attempts push.
+- **Cloud file storage (3.5):** `server/utils/storage.js` — `putObject` / `getSignedDownloadUrl`, S3 when `AWS_S3_BUCKET` + credentials are set (lazy-imported AWS SDK, signed download URLs), local disk otherwise. `routes/files.js` now buffers uploads in memory and 302-redirects S3-backed downloads to a signed URL.
+- **Live bus tracking (3.6):** `server/socket.js` — JWT-authenticated socket.io server; `bus_supervisor` clients emit `bus:location`, broadcast to a per-route room parents join via `bus:subscribe`. `BusSupervisorDashboard` gets a share/stop-sharing toggle (geolocation `watchPosition`); `ParentDashboard` gets a live Leaflet map that follows the bus in real time.
+
 ## [Phase 4] — Commercial Layer (الطبقة التجارية)
 
 Branch: `feat/phase-1`. Gate: **71 tests green** (9 new API-level E2E for billing/gating/analytics/MRR), `vite build` succeeds. Real payment-provider wiring is deferred to Phase 3; this phase builds the provider-agnostic commercial structure with a clean Stripe seam.

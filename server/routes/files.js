@@ -1,30 +1,25 @@
 import express from 'express';
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
 import Attachment from '../models/Attachment.js';
 import protect from '../middleware/authMiddleware.js';
+import { putObject, getSignedDownloadUrl, localPath, isS3Enabled } from '../utils/storage.js';
 
 const router = express.Router();
 
-// Ensure the uploads directory exists at module load.
-const uploadsDir = path.join(process.cwd(), 'server', 'uploads');
-fs.mkdirSync(uploadsDir, { recursive: true });
-
-// Sanitize the original filename to a safe, predictable stored name.
-const sanitize = (name) => String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
-
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, uploadsDir),
-    filename: (req, file, cb) => cb(null, Date.now() + '-' + sanitize(file.originalname)),
-});
-
+// Buffer the upload in memory so we can hand the same buffer to either the S3
+// uploader or the local-disk writer. The 10MB cap is unchanged.
 const upload = multer({
-    storage,
+    storage: multer.memoryStorage(),
     limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
 });
 
 const schoolOf = (req) => req.user.schoolId || req.body.schoolId;
+
+// Convention for distinguishing storage backends WITHOUT touching the Attachment
+// model: an S3-backed attachment stores its key in `filename` prefixed with
+// "s3:". Local attachments store the bare on-disk name (unchanged behavior), so
+// existing local files keep downloading exactly as before.
+const S3_PREFIX = 's3:';
 
 router.use(protect);
 
@@ -33,10 +28,20 @@ router.post('/upload', upload.single('file'), async (req, res) => {
     try {
         if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
         const schoolId = schoolOf(req);
+
+        const { provider, key } = await putObject({
+            buffer: req.file.buffer,
+            filename: req.file.originalname,
+            mimeType: req.file.mimetype,
+        });
+
+        // Persist the storage location inside the existing `filename` field.
+        const storedName = provider === 's3' ? S3_PREFIX + key : key;
+
         const att = await Attachment.create({
             schoolId,
             uploaderId: req.user._id,
-            filename: req.file.filename,
+            filename: storedName,
             originalName: req.file.originalname,
             mimeType: req.file.mimetype,
             size: req.file.size,
@@ -53,13 +58,25 @@ router.post('/upload', upload.single('file'), async (req, res) => {
     } catch (e) { res.status(500).json({ message: e.message }); }
 });
 
-// GET /api/files/:id/download — download the stored file (school-scoped)
+// GET /api/files/:id/download — download the stored file (school-scoped).
+// S3-backed files 302-redirect to a short-lived signed URL; local files stream
+// from disk exactly as before.
 router.get('/:id/download', async (req, res) => {
     try {
         const schoolId = schoolOf(req);
         const att = await Attachment.findOne({ _id: req.params.id, schoolId });
         if (!att) return res.status(404).json({ message: 'Not found' });
-        res.download(path.join(process.cwd(), 'server', 'uploads', att.filename), att.originalName);
+
+        const stored = att.filename || '';
+        if (stored.startsWith(S3_PREFIX) && isS3Enabled()) {
+            const key = stored.slice(S3_PREFIX.length);
+            const url = await getSignedDownloadUrl(key);
+            if (url) return res.redirect(302, url);
+            return res.status(502).json({ message: 'Storage temporarily unavailable' });
+        }
+
+        // Local (default): stream from disk.
+        res.download(localPath(stored), att.originalName);
     } catch (e) { res.status(500).json({ message: e.message }); }
 });
 

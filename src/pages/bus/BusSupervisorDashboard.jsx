@@ -2,16 +2,19 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bus, MapPin, Users, CheckCircle, Clock, LogOut, User,
-  AlertCircle, Navigation, Flag, Phone
+  AlertCircle, Navigation, Flag, Phone, Radio
 } from 'lucide-react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { io } from 'socket.io-client';
 import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleContext';
 import LanguageToggle from '../../components/common/LanguageToggle';
 import NotificationBell from '../../components/common/NotificationBell';
 
 const BusSupervisorDashboard = () => {
   const { user, logout } = useAuth();
+  const { t } = useLocale();
   const navigate = useNavigate();
 
   const [route, setRoute] = useState(null);
@@ -28,6 +31,13 @@ const BusSupervisorDashboard = () => {
   const mapRef = useRef(null);
   const mapInstance = useRef(null);
   const markersLayer = useRef(null);
+
+  // ---- Live location sharing (WebSocket)
+  const [sharing, setSharing] = useState(false);
+  const [lastFix, setLastFix] = useState(null);
+  const [liveError, setLiveError] = useState('');
+  const socketRef = useRef(null);
+  const watchIdRef = useRef(null);
 
   useEffect(() => {
     if (!user || user.role !== 'bus_supervisor') {
@@ -136,8 +146,56 @@ const BusSupervisorDashboard = () => {
   };
 
   const handleLogout = () => {
+    stopSharing();
     logout();
     navigate('/auth');
+  };
+
+  // ---- Live location sharing over WebSocket
+  // Connect the socket once we have a token; disconnect on unmount.
+  useEffect(() => {
+    if (!token) return;
+    const socket = io('/', { auth: { token } });
+    socketRef.current = socket;
+    socket.on('bus:error', (e) => setLiveError(e?.message || 'Live tracking error'));
+    return () => {
+      stopSharing();
+      socket.disconnect();
+      socketRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  const stopSharing = () => {
+    if (watchIdRef.current != null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+    }
+    watchIdRef.current = null;
+    setSharing(false);
+  };
+
+  const startSharing = () => {
+    setLiveError('');
+    const routeId = route?.id;
+    if (!routeId) { setLiveError(t('bus.live.noRoute')); return; }
+    if (!navigator.geolocation) { setLiveError(t('bus.live.noGeo')); return; }
+    if (!socketRef.current) { setLiveError(t('bus.live.notConnected')); return; }
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
+      (pos) => {
+        const { latitude: lat, longitude: lng } = pos.coords;
+        setLastFix({ lat, lng, at: Date.now() });
+        socketRef.current?.emit('bus:location', { routeId, lat, lng });
+      },
+      (err) => setLiveError(err?.message || t('bus.live.geoDenied')),
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
+    );
+    setSharing(true);
+  };
+
+  const toggleSharing = () => {
+    if (sharing) stopSharing();
+    else startSharing();
   };
 
   // ---- Init map once
@@ -277,7 +335,33 @@ const BusSupervisorDashboard = () => {
           <button onClick={arrived} style={styles.actionBtnSecondary}>
             <Flag size={18} /> 🏫 Arrived at School
           </button>
+          <button
+            onClick={toggleSharing}
+            style={sharing ? styles.liveBtnOn : styles.liveBtnOff}
+            title={t('bus.live.toggle')}
+          >
+            <Radio size={18} /> {sharing ? t('bus.live.stop') : t('bus.live.start')}
+          </button>
         </div>
+
+        {(sharing || liveError) && (
+          <div style={sharing ? styles.liveBanner : styles.errorBox}>
+            {sharing ? (
+              <>
+                <span style={styles.liveDot} />
+                <span>
+                  {t('bus.live.sharing')}
+                  {lastFix && ` · ${lastFix.lat.toFixed(5)}, ${lastFix.lng.toFixed(5)}`}
+                </span>
+              </>
+            ) : (
+              <>
+                <AlertCircle size={18} />
+                <span>{liveError}</span>
+              </>
+            )}
+          </div>
+        )}
 
         {/* Map */}
         <div style={styles.reportCard} className="card">
@@ -386,6 +470,11 @@ const BusSupervisorDashboard = () => {
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes livePulse {
+          0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.5); }
+          70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+          100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+        }
         .leaflet-container { font-family: inherit; }
       `}</style>
     </div>
@@ -462,6 +551,27 @@ const styles = {
     padding: '0.85rem 1.5rem', background: '#fff', color: 'var(--brand-primary)',
     border: '2px solid var(--brand-primary)', borderRadius: '12px', fontWeight: 700,
     cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem'
+  },
+  liveBtnOff: {
+    display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+    padding: '0.85rem 1.5rem', background: '#fff', color: '#0f766e',
+    border: '2px solid #14b8a6', borderRadius: '12px', fontWeight: 700,
+    cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem'
+  },
+  liveBtnOn: {
+    display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
+    padding: '0.85rem 1.5rem', background: '#059669', color: '#fff',
+    border: 'none', borderRadius: '12px', fontWeight: 700, cursor: 'pointer',
+    fontFamily: 'inherit', fontSize: '0.95rem', boxShadow: '0 4px 12px rgba(5,150,105,0.3)'
+  },
+  liveBanner: {
+    display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.85rem 1rem',
+    background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px',
+    color: '#047857', fontWeight: 600, fontSize: '0.9rem'
+  },
+  liveDot: {
+    width: 10, height: 10, borderRadius: '50%', background: '#10b981',
+    boxShadow: '0 0 0 0 rgba(16,185,129,0.6)', animation: 'livePulse 1.4s infinite'
   },
   reportCard: { minWidth: '300px' },
   cardTitle: { fontSize: '1.15rem', fontWeight: 700, color: '#1e293b', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' },

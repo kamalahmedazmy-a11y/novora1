@@ -1,9 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users, BarChart2, Calendar, LogOut, Zap, User,
-  CheckCircle, XCircle, AlertCircle, BookOpen, Clock, FileText, Mail, Paperclip, Download
+  CheckCircle, XCircle, AlertCircle, BookOpen, Clock, FileText, Mail, Paperclip, Download, Bus
 } from 'lucide-react';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+import { io } from 'socket.io-client';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import LanguageToggle from '../../components/common/LanguageToggle';
@@ -61,6 +64,14 @@ const ParentDashboard = () => {
   const [msgSearch, setMsgSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  // ---- Live bus tracking (WebSocket + Leaflet)
+  const [busLive, setBusLive] = useState(false);
+  const [busFix, setBusFix] = useState(null); // { lat, lng, at }
+  const socketRef = useRef(null);
+  const busMapRef = useRef(null);
+  const busMapInstance = useRef(null);
+  const busMarkerRef = useRef(null);
 
   const token = user?.token;
   const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
@@ -154,6 +165,58 @@ const ParentDashboard = () => {
         .then(r => r.ok ? r.json() : []).then(setContacts).catch(() => {});
     }
   }, [user]);
+
+  // ---- Live bus tracking: connect the socket once we have a token.
+  useEffect(() => {
+    if (!token) return;
+    const socket = io('/', { auth: { token } });
+    socketRef.current = socket;
+    socket.on('bus:subscribed', () => setBusLive(true));
+    socket.on('bus:location:update', (d) => {
+      if (d && typeof d.lat === 'number' && typeof d.lng === 'number') {
+        setBusFix({ lat: d.lat, lng: d.lng, at: d.at });
+      }
+    });
+    return () => { socket.disconnect(); socketRef.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  // Re-subscribe to the selected child's route whenever the child changes.
+  useEffect(() => {
+    const socket = socketRef.current;
+    if (!socket || !selectedChild?._id) return;
+    setBusLive(false);
+    setBusFix(null);
+    socket.emit('bus:subscribe', { studentId: selectedChild._id });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedChild?._id]);
+
+  // Init the small bus map once its container exists (after we have a fix).
+  useEffect(() => {
+    if (!busFix || !busMapRef.current || busMapInstance.current) return;
+    const map = L.map(busMapRef.current).setView([busFix.lat, busFix.lng], 15);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+    busMapInstance.current = map;
+    setTimeout(() => { try { map.invalidateSize(); } catch { /* ignore */ } }, 200);
+  }, [busFix]);
+
+  // Move the bus marker whenever a new fix arrives.
+  useEffect(() => {
+    if (!busFix || !busMapInstance.current) return;
+    const map = busMapInstance.current;
+    const pos = [busFix.lat, busFix.lng];
+    if (!busMarkerRef.current) {
+      busMarkerRef.current = L.circleMarker(pos, {
+        radius: 11, color: '#059669', fillColor: '#10b981', fillOpacity: 0.95, weight: 3
+      }).addTo(map);
+      busMarkerRef.current.bindPopup(`<strong>🚌 ${selectedChild?.name || ''}</strong>`);
+    } else {
+      busMarkerRef.current.setLatLng(pos);
+    }
+    map.panTo(pos);
+  }, [busFix, selectedChild]);
 
   const openChat = async (contact) => {
     setActiveChat(contact);
@@ -367,6 +430,29 @@ const ParentDashboard = () => {
                 )}
               </div>
 
+              {/* Live bus location */}
+              <div style={styles.reportCard} className="card">
+                <h3 style={styles.cardTitle}>
+                  <Bus size={20} style={{ color: 'var(--brand-primary)' }} />
+                  {t('parent.bus.liveTitle')}
+                  {busLive && (
+                    <span style={styles.liveTag}>
+                      <span style={styles.liveDot} /> {t('parent.bus.live')}
+                    </span>
+                  )}
+                </h3>
+                {busFix ? (
+                  <>
+                    <div ref={busMapRef} style={{ height: 300, borderRadius: 14, overflow: 'hidden', border: '1px solid #f1f5f9' }} />
+                    <p style={{ color: '#94a3b8', fontSize: '0.8rem', marginTop: '0.6rem', marginBottom: 0 }}>
+                      {t('parent.bus.lastUpdate')} {busFix.at ? new Date(busFix.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—'}
+                    </p>
+                  </>
+                ) : (
+                  <p style={styles.emptyText}>{t('parent.bus.waiting')}</p>
+                )}
+              </div>
+
               {/* School Bus */}
               <div style={styles.reportCard} className="card">
                 <h3 style={styles.cardTitle}>
@@ -466,6 +552,12 @@ const ParentDashboard = () => {
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes livePulse {
+          0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.5); }
+          70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); }
+          100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); }
+        }
+        .leaflet-container { font-family: inherit; }
       `}</style>
     </div>
   );
@@ -552,6 +644,8 @@ const styles = {
   reportRow: { display: 'flex', gap: '1.5rem', flexWrap: 'wrap' },
   reportCard: { minWidth: '300px' },
   cardTitle: { fontSize: '1.15rem', fontWeight: 700, color: '#1e293b', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  liveTag: { display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginInlineStart: 'auto', fontSize: '0.72rem', fontWeight: 700, color: '#047857', background: '#ecfdf5', padding: '0.2rem 0.6rem', borderRadius: 99 },
+  liveDot: { width: 8, height: 8, borderRadius: '50%', background: '#10b981', animation: 'livePulse 1.4s infinite' },
   historyList: { display: 'flex', flexDirection: 'column', gap: '0.75rem' },
   historyItem: {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center',

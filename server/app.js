@@ -39,6 +39,7 @@ import fileRoutes from './routes/files.js';
 import busRoutes from './routes/bus.js';
 import billingRoutes from './routes/billing.js';
 import analyticsRoutes from './routes/analytics.js';
+import pushRoutes from './routes/push.js';
 
 // Register global mongoose plugins BEFORE any model is compiled.
 // tenantPlugin: scopes every query to the caller's schoolId.
@@ -133,6 +134,7 @@ app.use('/api/files', fileRoutes);
 app.use('/api/bus', busRoutes);
 app.use('/api/billing', billingRoutes); // protect applied inside (webhook is public)
 app.use('/api/analytics', analyticsRoutes); // protect applied inside the router
+app.use('/api/push', pushRoutes); // protect applied inside the router
 
 // JSON 404 for any unmatched API route (prevents Express' default HTML 404,
 // which would make the frontend's response.json() throw "Unexpected end of JSON input").

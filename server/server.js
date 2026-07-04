@@ -7,8 +7,10 @@ dotenv.config();
 // it is a complete no-op.
 import './instrument.js';
 
+import http from 'http';
 import connectDB from './config/db.js';
 import app from './app.js';
+import { initSockets } from './socket.js';
 
 // Fail fast if critical secrets are missing — never fall back to a weak default.
 if (!process.env.JWT_SECRET) {
@@ -26,4 +28,9 @@ process.on('uncaughtException', (err) => console.error('UncaughtException:', err
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
+// Wrap Express in an http.Server so socket.io can share the same port, then
+// initialize live bus GPS tracking sockets before listening.
+const httpServer = http.createServer(app);
+initSockets(httpServer);
+
+httpServer.listen(PORT, () => console.log(`Server started on port ${PORT}`));
