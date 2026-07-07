@@ -134,6 +134,17 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Merge fields into the current user (e.g. avatarId after the Kids picker)
+  // and keep localStorage in sync so the change survives reloads.
+  const updateUser = (fields) => {
+    setUser(prev => {
+      if (!prev) return prev;
+      const next = { ...prev, ...fields };
+      localStorage.setItem('novora_user', JSON.stringify(next));
+      return next;
+    });
+  };
+
   const logout = () => {
     // Best-effort: revoke the refresh token server-side.
     try {
@@ -152,7 +163,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, loading, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

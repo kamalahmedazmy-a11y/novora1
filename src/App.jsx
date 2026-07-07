@@ -11,6 +11,15 @@ import { ProgressProvider } from './context/ProgressContext';
 
 // Components & Guards
 import RoleGuard from './components/common/RoleGuard';
+import KidsRouteGuard from './components/kids/KidsRouteGuard';
+
+// Novora Kids
+import KidsHome from './pages/kids/KidsHome';
+import KidsAvatarPicker from './pages/kids/KidsAvatarPicker';
+import KidsSubject from './pages/kids/KidsSubject';
+import KidsLessonPlayer from './pages/kids/KidsLessonPlayer';
+import KidsLeaderboard from './pages/kids/KidsLeaderboard';
+import KidsExam from './pages/kids/KidsExam';
 
 // Dashboards
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -66,6 +75,68 @@ function App() {
               element={
                 <PrivateRoute>
                   <ChapterView />
+                </PrivateRoute>
+              }
+            />
+
+            {/* Novora Kids (KG-2 student-only module) */}
+            <Route
+              path="/kids"
+              element={
+                <PrivateRoute>
+                  <KidsRouteGuard>
+                    <KidsHome />
+                  </KidsRouteGuard>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/kids/avatar"
+              element={
+                <PrivateRoute>
+                  <KidsRouteGuard>
+                    <KidsAvatarPicker />
+                  </KidsRouteGuard>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/kids/subject/:subjectId"
+              element={
+                <PrivateRoute>
+                  <KidsRouteGuard>
+                    <KidsSubject />
+                  </KidsRouteGuard>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/kids/lesson/:lessonId"
+              element={
+                <PrivateRoute>
+                  <KidsRouteGuard>
+                    <KidsLessonPlayer />
+                  </KidsRouteGuard>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/kids/leaderboard"
+              element={
+                <PrivateRoute>
+                  <KidsRouteGuard>
+                    <KidsLeaderboard />
+                  </KidsRouteGuard>
+                </PrivateRoute>
+              }
+            />
+            <Route
+              path="/kids/exam/:examId"
+              element={
+                <PrivateRoute>
+                  <KidsRouteGuard>
+                    <KidsExam />
+                  </KidsRouteGuard>
                 </PrivateRoute>
               }
             />

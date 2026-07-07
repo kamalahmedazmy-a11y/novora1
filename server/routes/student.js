@@ -5,6 +5,8 @@ import Attendance from '../models/Attendance.js';
 import Exam from '../models/Exam.js';
 import Question from '../models/Question.js';
 import ExamAttempt from '../models/ExamAttempt.js';
+import Subject from '../models/Subject.js';
+import StarEvent from '../models/StarEvent.js';
 import protect from '../middleware/authMiddleware.js';
 import { allowRoles } from '../middleware/roleMiddleware.js';
 
@@ -229,6 +231,22 @@ router.post('/exams/:id/submit', async (req, res) => {
             score,
             passed
         });
+
+        // Novora Kids: passing a Kids-subject exam also awards stars. No-op
+        // for every non-Kids exam (regression-safe for the existing engine).
+        if (passed) {
+            const subject = await Subject.findOne({ _id: exam.subjectId, isKidsSubject: true });
+            if (subject) {
+                await StarEvent.create({
+                    schoolId: req.user.schoolId,
+                    userId: req.user._id,
+                    classroomId: enrollment.classroomId,
+                    subjectId: subject._id,
+                    amount: 20,
+                    source: 'exam_pass'
+                });
+            }
+        }
 
         res.json({
             message: passed ? 'Congratulations! You passed the exam.' : 'You did not pass. Keep studying and try again!',

@@ -1,0 +1,80 @@
+[
+  {
+    "uuid": "98ed3144-73c0-471b-bac4-35b44eb39c6b",
+    "mime": "image/png",
+    "size": 2026,
+    "compressed": false
+  },
+  {
+    "uuid": "5a1016ee-c320-41fa-9135-a88654f3472b",
+    "mime": "image/png",
+    "size": 4702,
+    "compressed": false
+  },
+  {
+    "uuid": "7d4de75d-c8a2-4e39-8046-8467841062ae",
+    "mime": "image/png",
+    "size": 2120,
+    "compressed": false
+  },
+  {
+    "uuid": "887574ec-48c4-4574-bdfa-71550961e0e5",
+    "mime": "text/javascript",
+    "size": 60151,
+    "compressed": true
+  },
+  {
+    "uuid": "31db5fff-f910-448c-bc43-698272ef5c19",
+    "mime": "font/woff2",
+    "size": 115148,
+    "compressed": false
+  },
+  {
+    "uuid": "0da306c3-214b-4a7d-8842-8cb74ec13ea8",
+    "mime": "font/woff2",
+    "size": 9888,
+    "compressed": false
+  },
+  {
+    "uuid": "ec7b466f-5e58-4f02-8b11-40d805a1b474",
+    "mime": "font/woff2",
+    "size": 27384,
+    "compressed": false
+  },
+  {
+    "uuid": "0122dca4-994b-465b-ae92-efae82869f9f",
+    "mime": "font/woff2",
+    "size": 33188,
+    "compressed": false
+  },
+  {
+    "uuid": "4294d1e4-36cf-4504-b3ab-2d3adbbce173",
+    "mime": "font/woff2",
+    "size": 28928,
+    "compressed": false
+  },
+  {
+    "uuid": "3f1b1520-eb9d-447a-a36e-5647cdb78dad",
+    "mime": "font/woff2",
+    "size": 20776,
+    "compressed": false
+  },
+  {
+    "uuid": "6f2ca51f-7339-4dbb-b904-d846e1ad3a62",
+    "mime": "font/woff2",
+    "size": 13096,
+    "compressed": false
+  },
+  {
+    "uuid": "f8ff21a5-6a4d-4900-b791-0c84403a61c1",
+    "mime": "font/woff2",
+    "size": 35588,
+    "compressed": false
+  },
+  {
+    "uuid": "20c48027-4cf0-48a9-b04c-2f2a5e617787",
+    "mime": "font/woff2",
+    "size": 39128,
+    "compressed": false
+  }
+]

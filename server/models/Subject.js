@@ -19,6 +19,10 @@ const subjectSchema = new mongoose.Schema({
     isActive: {
         type: Boolean,
         default: true
+    },
+    isKidsSubject: {
+        type: Boolean,
+        default: false
     }
 }, { timestamps: true });
 

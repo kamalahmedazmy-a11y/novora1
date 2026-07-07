@@ -218,7 +218,7 @@ router.get('/classrooms', async (req, res) => {
 // @route   POST /api/school/classrooms
 // @access  Private (school_admin)
 router.post('/classrooms', async (req, res) => {
-    const { academicYearId, name, homeroomTeacherId } = req.body;
+    const { academicYearId, name, homeroomTeacherId, gradeLevel } = req.body;
     try {
         if (!academicYearId || !name) {
             return res.status(400).json({ message: 'Academic Year ID and Name are required' });
@@ -228,10 +228,33 @@ router.post('/classrooms', async (req, res) => {
             schoolId: req.user.schoolId,
             academicYearId,
             name,
-            homeroomTeacherId: homeroomTeacherId || null
+            homeroomTeacherId: homeroomTeacherId || null,
+            gradeLevel: gradeLevel || null
         });
 
         res.status(201).json(classroom);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
+// @desc    Update a classroom (name, homeroom teacher, grade level)
+// @route   PATCH /api/school/classrooms/:id
+// @access  Private (school_admin)
+router.patch('/classrooms/:id', async (req, res) => {
+    const { name, homeroomTeacherId, gradeLevel } = req.body;
+    try {
+        const classroom = await Classroom.findOne({ _id: req.params.id, schoolId: req.user.schoolId });
+        if (!classroom) {
+            return res.status(404).json({ message: 'Classroom not found' });
+        }
+
+        if (name) classroom.name = name;
+        if (homeroomTeacherId !== undefined) classroom.homeroomTeacherId = homeroomTeacherId || null;
+        if (gradeLevel !== undefined) classroom.gradeLevel = gradeLevel || null;
+
+        await classroom.save();
+        res.json(classroom);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -362,7 +385,7 @@ router.get('/subjects', async (req, res) => {
 // @route   POST /api/school/subjects
 // @access  Private (school_admin)
 router.post('/subjects', async (req, res) => {
-    const { title, description } = req.body;
+    const { title, description, isKidsSubject } = req.body;
     try {
         if (!title) {
             return res.status(400).json({ message: 'Subject title is required' });
@@ -376,7 +399,8 @@ router.post('/subjects', async (req, res) => {
         const subject = await Subject.create({
             schoolId: req.user.schoolId,
             title,
-            description: description || ''
+            description: description || '',
+            isKidsSubject: !!isKidsSubject
         });
 
         res.status(201).json(subject);
@@ -389,7 +413,7 @@ router.post('/subjects', async (req, res) => {
 // @route   PATCH /api/school/subjects/:id
 // @access  Private (school_admin)
 router.patch('/subjects/:id', async (req, res) => {
-    const { title, description, isActive } = req.body;
+    const { title, description, isActive, isKidsSubject } = req.body;
     try {
         const subject = await Subject.findOne({ _id: req.params.id, schoolId: req.user.schoolId });
         if (!subject) {
@@ -399,6 +423,7 @@ router.patch('/subjects/:id', async (req, res) => {
         if (title) subject.title = title;
         if (description !== undefined) subject.description = description;
         if (isActive !== undefined) subject.isActive = isActive;
+        if (isKidsSubject !== undefined) subject.isKidsSubject = !!isKidsSubject;
 
         await subject.save();
         res.json(subject);

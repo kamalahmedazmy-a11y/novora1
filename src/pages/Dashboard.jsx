@@ -24,6 +24,7 @@ import { useSchool } from '../context/SchoolContext';
 import { useLocale } from '../context/LocaleContext';
 import LanguageToggle from '../components/common/LanguageToggle';
 import NotificationBell from '../components/common/NotificationBell';
+import { isKidsGrade } from '../constants/kids';
 
 // Authenticated download: /api/files/:id/download is behind JWT, so a plain
 // <a href> won't send the token. Fetch with the header, then trigger a blob download.
@@ -132,6 +133,10 @@ const Dashboard = () => {
             if (classRes.ok) {
                 const classData = await classRes.json();
                 setClassroom(classData);
+                if (isKidsGrade(classData?.gradeLevel)) {
+                    navigate('/kids');
+                    return;
+                }
             }
 
             // Fetch weekly schedule

@@ -1,0 +1,65 @@
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { useLocale } from '../../context/LocaleContext';
+import KidsHeader from '../../components/kids/KidsHeader';
+import KidsBottomNav from '../../components/kids/KidsBottomNav';
+import { Star, Sparkle, KidsAvatar } from '../../components/kids/KidsBits';
+
+const KidsLeaderboard = () => {
+    const { user } = useAuth();
+    const { t, dir } = useLocale();
+    const [rankings, setRankings] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        if (!user?.token) return;
+        const headers = { Authorization: `Bearer ${user.token}` };
+        fetch('/api/student/classroom', { headers })
+            .then(r => (r.ok ? r.json() : null))
+            .then(classroom => {
+                if (!classroom?._id) return null;
+                return fetch(`/api/kids/leaderboard?classroomId=${classroom._id}`, { headers }).then(r => (r.ok ? r.json() : null));
+            })
+            .then(data => setRankings(data?.rankings || []))
+            .finally(() => setLoading(false));
+    }, [user]);
+
+    return (
+        <div className="nk-scope" dir={dir}>
+            <div className="nk-page nk-checker">
+                <Sparkle size={10} style={{ position: 'absolute', insetInlineStart: 40, top: 200, animation: 'nkSparkle 3s ease-in-out infinite' }} />
+                <Sparkle size={12} style={{ position: 'absolute', insetInlineEnd: 36, top: 340, animation: 'nkSparkle 2.4s ease-in-out .8s infinite' }} />
+
+                <KidsHeader />
+
+                <h1 className="nk-h1" style={{ fontSize: 32, position: 'relative', marginTop: 10 }}>🏆 {t('kids.leaderboardTitle')}</h1>
+
+                {loading ? (
+                    <p style={{ textAlign: 'center', fontWeight: 800 }}>{t('common.loading')}</p>
+                ) : rankings.length === 0 ? (
+                    <p style={{ textAlign: 'center', color: 'var(--nk-accent)', fontWeight: 800 }}>{t('kids.leaderboardEmpty')}</p>
+                ) : (
+                    <div style={{ position: 'relative' }}>
+                        {rankings.map((r, i) => (
+                            <div key={r.userId} className={`nk-row ${r.isTop ? 'top' : ''} ${r.isCurrentUser ? 'me' : ''}`}>
+                                <span className="nk-row__rank">{i + 1}</span>
+                                <KidsAvatar avatarId={r.avatarId} size={38} bob={r.isTop} />
+                                <span style={{ flex: 1, fontWeight: 800, fontSize: 17, color: 'var(--nk-lavender)' }}>
+                                    {r.name} {r.isCurrentUser ? t('kids.you') : ''}
+                                </span>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                                    <Star size={20} />
+                                    <span style={{ fontWeight: 800, fontSize: 17, color: 'var(--nk-gold)' }}>{r.stars}</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                <KidsBottomNav />
+            </div>
+        </div>
+    );
+};
+
+export default KidsLeaderboard;

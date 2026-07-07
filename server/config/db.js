@@ -1,7 +1,18 @@
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
+import dns from 'dns';
 
 dotenv.config();
+
+// On some Windows machines (VPN clients, antivirus network filters, some
+// routers) Node's own async DNS resolver ends up pointed at a broken/loopback
+// stub (e.g. 127.0.0.1) even though the OS resolver works fine — this breaks
+// mongodb+srv:// SRV lookups specifically with "querySrv ECONNREFUSED"
+// while `nslookup` succeeds. Prefer public resolvers for SRV connection
+// strings so Node can actually reach them.
+if ((process.env.MONGO_URI || '').startsWith('mongodb+srv://')) {
+    dns.setServers(['8.8.8.8', '1.1.1.1']);
+}
 
 // Connect to MongoDB. IMPORTANT: this no longer kills the process on failure.
 // If the DB is unreachable, the HTTP server keeps running so the API can return

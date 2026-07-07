@@ -1,0 +1,631 @@
+/* ============================================================
+   Novora Kids — design tokens + motion identity, copied LITERALLY
+   from the approved design package (novora-kids-full-package/
+   assets/design_tokens.css). Scoped under .nk-scope so nothing
+   leaks into the grown-up dashboards. Do not "approximate" any
+   value here — every hex/duration matches the source of truth.
+   ============================================================ */
+
+.nk-scope {
+  /* Colors — exact */
+  --nk-bg: #1a0933;
+  --nk-surface: #3a1d6e;
+  --nk-accent: #7F77DD;
+  --nk-lavender: #EEEDFE;
+  --nk-gold: #FAC775;
+  --nk-gold-deep: #E3A44C;
+  --nk-gold-light: #FDE3AE;
+  --nk-gold-shadow: #b8873f;
+
+  --nk-bg-2: #2a1450;
+  --nk-bg-3: #241049;
+  --nk-bg-4: #0f0620;
+
+  --nk-lavender-soft: #D9D5F9;
+  --nk-lavender-soft-2: #DDD9FA;
+
+  --nk-brown-light: #C98A4B;
+  --nk-brown: #B77A3C;
+  --nk-brown-deep: #9C6B4A;
+
+  /* Typography — Baloo 2 only (weights 500/600/800) */
+  --nk-font: 'Baloo 2', sans-serif;
+
+  font-family: var(--nk-font);
+  font-weight: 500;
+  color: var(--nk-lavender);
+  background: var(--nk-bg);
+  min-height: 100vh;
+}
+
+.nk-scope,
+.nk-scope * { box-sizing: border-box; }
+
+/* Baloo 2 everywhere — including form controls, which don't inherit by default */
+.nk-scope button,
+.nk-scope input,
+.nk-scope select,
+.nk-scope textarea { font-family: var(--nk-font); }
+
+/* ============================================================
+   Motion identity — names, percentages and values are literal
+   ============================================================ */
+
+@keyframes nkBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes nkSparkle {
+  0%, 100% { opacity: .15; transform: scale(.55) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.1) rotate(40deg); }
+}
+
+@keyframes nkPulse {
+  0% { box-shadow: 0 0 0 0 rgba(250,199,117,.55); }
+  70% { box-shadow: 0 0 0 18px rgba(250,199,117,0); }
+  100% { box-shadow: 0 0 0 0 rgba(250,199,117,0); }
+}
+
+@keyframes nkGlow {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(250,199,117,.45)); }
+  50% { filter: drop-shadow(0 0 18px rgba(250,199,117,.95)); }
+}
+
+@keyframes nkBurst {
+  0% { transform: scale(.3); opacity: 0; }
+  55% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes nkRays {
+  0%, 100% { transform: scale(1); opacity: .7; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes nkConfetti {
+  0% { transform: translateY(-40px) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(300px) rotate(520deg); opacity: 0; }
+}
+
+@keyframes nkSun {
+  0%, 100% { box-shadow: 0 0 24px 6px rgba(250,199,117,.55); }
+  50% { box-shadow: 0 0 40px 14px rgba(250,199,117,.8); }
+}
+
+/* Utility animation hooks */
+.nk-anim-bob { animation: nkBob 1.6s ease-in-out infinite; }
+.nk-anim-glow { animation: nkGlow 2.2s ease-in-out infinite; }
+.nk-anim-sparkle { animation: nkSparkle 2.4s ease-in-out infinite; }
+
+/* ============================================================
+   Layout scaffold — phone-first 390px column like every screen
+   in the reference package, widening on tablet (834px, 1e/1f)
+   ============================================================ */
+
+.nk-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 20px 18px;
+  max-width: 430px;
+  margin: 0 auto;
+  min-height: 100vh;
+  overflow: hidden;
+}
+@media (min-width: 700px) {
+  .nk-page { max-width: 874px; padding: 32px 36px 26px; gap: 18px; }
+}
+
+/* Subtle checkered backdrop used on trail/islands screens (1c/1d) */
+.nk-checker::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-conic-gradient(rgba(127,119,221,.045) 0 25%, transparent 0 50%);
+  background-size: 44px 44px;
+  pointer-events: none;
+}
+
+/* ============================================================
+   Header pieces (1a/1c/1d)
+   ============================================================ */
+
+.nk-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  gap: 8px;
+}
+
+/* novora + KIDS lockup pill */
+.nk-logo {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  background: var(--nk-surface);
+  border: 2px solid rgba(127,119,221,.6);
+  border-radius: 14px;
+  padding: 5px 11px;
+}
+.nk-logo__word {
+  font-family: var(--nk-font);
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--nk-lavender);
+}
+.nk-logo__kids {
+  font-family: var(--nk-font);
+  font-weight: 800;
+  font-size: 10px;
+  color: var(--nk-bg);
+  background: var(--nk-gold);
+  border-radius: 7px;
+  padding: 2px 6px;
+  letter-spacing: 1.5px;
+}
+
+/* Star counter pill */
+.nk-starpill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--nk-surface);
+  border: none;
+  border-radius: 14px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.nk-starpill span {
+  font-family: var(--nk-font);
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--nk-gold);
+}
+
+.nk-h1 {
+  margin: 0;
+  font-family: var(--nk-font);
+  font-weight: 800;
+  font-size: 29px;
+  line-height: 1.1;
+  color: var(--nk-lavender);
+}
+@media (min-width: 700px) { .nk-h1 { font-size: 40px; } }
+
+.nk-sub {
+  margin: 4px 0 0;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--nk-accent);
+  position: relative;
+}
+.nk-sub--gold { color: var(--nk-gold); }
+
+/* ============================================================
+   Buttons — mandatory 3D-press gold identity
+   ============================================================ */
+
+.nk-button-primary {
+  background: var(--nk-gold);
+  border-radius: 999px;
+  box-shadow: 0 5px 0 var(--nk-gold-shadow);
+  font-family: var(--nk-font);
+  font-weight: 800;
+  color: var(--nk-bg);
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 24px;
+  font-size: 18px;
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.nk-button-primary:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--nk-gold-shadow); }
+.nk-button-primary:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Big round gold action (e.g. "Next" 84px in 1a's bottom bar) */
+.nk-round-gold {
+  border: none;
+  border-radius: 50%;
+  background: var(--nk-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 5px 0 var(--nk-gold-shadow);
+  cursor: pointer;
+  transition: transform .1s ease, box-shadow .1s ease;
+}
+.nk-round-gold:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--nk-gold-shadow); }
+.nk-round-gold--hero { box-shadow: 0 7px 0 var(--nk-gold-shadow), 0 12px 26px rgba(250,199,117,.35); }
+
+/* Round outline button (Repeat/Hint in 1a) */
+.nk-round-outline {
+  border: 3px solid rgba(127,119,221,.55);
+  border-radius: 50%;
+  background: var(--nk-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* ============================================================
+   Cards
+   ============================================================ */
+
+.nk-card {
+  background: var(--nk-surface);
+  border-radius: 24px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.4);
+}
+
+/* Subject island card (1d): radius 26, softer shadow */
+.nk-island {
+  position: relative;
+  background: var(--nk-surface);
+  border-radius: 26px;
+  padding: 18px 18px 20px;
+  box-shadow: 0 12px 28px rgba(0,0,0,.4);
+}
+.nk-island--done { border: 3px solid rgba(250,199,117,.55); }
+.nk-island--locked { background: var(--nk-bg-3); opacity: .6; box-shadow: none; }
+
+.nk-badge {
+  background: var(--nk-gold);
+  color: var(--nk-bg);
+  border-radius: 7px;
+  font-family: var(--nk-font);
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+/* ============================================================
+   Trail nodes (1c) — done / current / locked
+   ============================================================ */
+
+.nk-node-done {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--nk-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 0 var(--nk-gold-shadow);
+  cursor: pointer;
+  border: none;
+}
+
+.nk-node-current {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--nk-accent);
+  border: 4px solid var(--nk-gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: nkPulse 1.8s ease-out infinite;
+  cursor: pointer;
+}
+
+.nk-node-locked {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--nk-bg-2);
+  border: 3px solid var(--nk-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: solid;
+}
+
+.nk-node-label {
+  font-family: var(--nk-font);
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--nk-lavender);
+  background: rgba(58,29,110,.85);
+  border-radius: 9px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.nk-node-label--current {
+  font-size: 14px;
+  color: var(--nk-bg);
+  background: var(--nk-gold);
+  border-radius: 10px;
+  padding: 3px 11px;
+}
+.nk-node-label--locked { color: var(--nk-accent); background: none; }
+
+/* ============================================================
+   Lesson stage (1a) — farm scene
+   ============================================================ */
+
+.nk-stage {
+  flex: 1;
+  position: relative;
+  background: linear-gradient(180deg, #D9D5F9 0%, #EEEDFE 58%);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 14px 34px rgba(0,0,0,.4);
+  min-height: 380px;
+}
+@media (min-width: 700px) { .nk-stage { border-radius: 28px; box-shadow: 0 18px 44px rgba(0,0,0,.4); } }
+
+.nk-sun {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 34%, #FDE3AE, #FAC775);
+  animation: nkSun 3.2s ease-in-out infinite;
+}
+
+.nk-cloud { position: absolute; border-radius: 14px; background: #fff; }
+
+.nk-hill { position: absolute; border-radius: 50%; }
+.nk-hill--near { background: oklch(0.86 0.07 138); }
+.nk-hill--far { background: oklch(0.8 0.09 142); }
+
+/* Golden apple (exact gradient from 1a) */
+.nk-apple {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FDE3AE, #FAC775 55%, #E3A44C);
+  box-shadow: 0 7px 12px rgba(26,9,51,.3);
+  cursor: grab;
+  border: none;
+  padding: 0;
+  touch-action: none;
+  user-select: none;
+}
+.nk-apple:active { cursor: grabbing; }
+.nk-apple:focus-visible { outline: 3px solid var(--nk-accent); outline-offset: 3px; }
+.nk-apple__shine {
+  position: absolute;
+  left: 8px;
+  top: 6px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.8);
+  pointer-events: none;
+}
+.nk-apple__leaf {
+  position: absolute;
+  left: 16px;
+  top: -7px;
+  width: 8px;
+  height: 13px;
+  border-radius: 6px;
+  background: oklch(0.62 0.11 142);
+  transform: rotate(24deg);
+  pointer-events: none;
+}
+
+/* Drop slot above the basket */
+.nk-slot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px dashed rgba(58,29,110,.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color .15s ease, background .15s ease;
+}
+.nk-slot.drop-active { border-color: var(--nk-gold-deep); background: rgba(250,199,117,.25); }
+
+/* Wooden basket */
+.nk-basket {
+  width: 126px;
+  height: 58px;
+  background: repeating-linear-gradient(90deg, #C98A4B 0 16px, #B77A3C 16px 32px);
+  border-radius: 10px 10px 20px 20px;
+  border-top: 8px solid #9C6B4A;
+  box-shadow: 0 10px 18px rgba(26,9,51,.25);
+}
+
+/* Instruction bar (bottom of 1a) */
+.nk-instruction {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--nk-lavender);
+  border-radius: 20px;
+  padding: 10px 12px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.35);
+}
+.nk-instruction p {
+  margin: 0;
+  font-family: var(--nk-font);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.25;
+  color: var(--nk-bg);
+}
+
+/* ============================================================
+   Celebration (1b)
+   ============================================================ */
+
+.nk-celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: linear-gradient(180deg, #EEEDFE 0%, #DDD9FA 100%);
+  display: flex;
+  flex-direction: column;
+  padding: 22px 20px 18px;
+  overflow: hidden;
+}
+
+.nk-confetti { position: absolute; animation: nkConfetti 2.6s linear infinite; }
+
+.nk-celebrate__title {
+  margin: 0;
+  font-family: var(--nk-font);
+  font-weight: 800;
+  font-size: 42px;
+  color: var(--nk-bg);
+  text-align: center;
+}
+
+.nk-earned-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 10px 18px;
+  box-shadow: 0 8px 20px rgba(26,9,51,.14);
+}
+.nk-earned-pill span {
+  font-family: var(--nk-font);
+  font-weight: 800;
+  font-size: 19px;
+  color: var(--nk-bg);
+}
+
+.nk-speech {
+  position: relative;
+  background: #fff;
+  border-radius: 18px;
+  padding: 12px 18px;
+  box-shadow: 0 8px 20px rgba(26,9,51,.14);
+}
+.nk-speech span {
+  font-family: var(--nk-font);
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--nk-surface);
+}
+.nk-speech::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: -8px;
+  bottom: 14px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  transform: rotate(45deg);
+  border-radius: 3px;
+}
+
+/* Step burst overlay (brief, inside the stage, on each correct drop) */
+.nk-step-burst {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 5;
+}
+.nk-step-burst > div { animation: nkBurst .7s cubic-bezier(.2,1.4,.4,1) both; }
+
+/* ============================================================
+   Avatar characters — round, brand-colored (mascot style)
+   ============================================================ */
+
+.nk-avatar-bubble {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: visible;
+}
+
+.nk-avatar-option {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: var(--nk-surface);
+  transition: transform .15s ease, border-color .15s ease;
+  padding: 0;
+}
+.nk-avatar-option:hover { transform: translateY(-3px); }
+.nk-avatar-option.selected {
+  border-color: var(--nk-gold);
+  animation: nkPulse 1.8s ease-out infinite;
+}
+
+/* ============================================================
+   Leaderboard rows — dark identity
+   ============================================================ */
+
+.nk-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--nk-surface);
+  border-radius: 20px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 12px 28px rgba(0,0,0,.4);
+  position: relative;
+}
+.nk-row.me { border: 3px solid rgba(250,199,117,.55); }
+.nk-row__rank {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--nk-bg-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: var(--nk-accent);
+  flex: none;
+}
+.nk-row.top .nk-row__rank {
+  background: var(--nk-gold);
+  color: var(--nk-bg);
+  box-shadow: 0 4px 0 var(--nk-gold-shadow);
+}
+
+/* ============================================================
+   Modal (exam)
+   ============================================================ */
+
+.nk-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--nk-surface);
+  border: 3px solid rgba(127,119,221,.5);
+  color: var(--nk-lavender);
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+  transition: border-color .12s ease, background .12s ease;
+}
+.nk-option.selected {
+  background: var(--nk-gold);
+  border-color: var(--nk-gold-deep);
+  color: var(--nk-bg);
+  font-weight: 800;
+  box-shadow: 0 5px 0 var(--nk-gold-shadow);
+}
+.nk-option input { display: none; }

@@ -22,6 +22,11 @@ const classroomSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',
         default: null
+    },
+    gradeLevel: {
+        type: String,
+        enum: ['KG', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'],
+        default: null
     }
 }, { timestamps: true });
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Calendar, Users, FileText, BarChart2, LogOut, Zap, User,
-  Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Plus, Send, ChevronDown, Mail, Paperclip, Download
+  Clock, BookOpen, CheckCircle, XCircle, AlertCircle, Plus, Send, ChevronDown, Mail, Paperclip, Download, Sparkles
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
@@ -11,6 +11,7 @@ import NotificationBell from '../../components/common/NotificationBell';
 import AttendanceForm from '../../components/teacher/AttendanceForm';
 import ExamBuilder from '../../components/teacher/ExamBuilder';
 import ScheduleView from '../../components/teacher/ScheduleView';
+import TeacherKidsPanel from '../../components/teacher/TeacherKidsPanel';
 
 // Authenticated download: the /api/files/:id/download route is behind JWT `protect`,
 // so a plain <a href> won't send the token. Fetch with the Authorization header,
@@ -107,6 +108,7 @@ const TeacherDashboard = () => {
     { id: 'results', label: t('teacher.tabs.results'), icon: BarChart2 },
     { id: 'homework', label: t('teacher.tabs.homework'), icon: BookOpen },
     { id: 'messages', label: t('teacher.tabs.messages'), icon: Mail },
+    { id: 'kids', label: t('kids.teacher.tabLabel'), icon: Sparkles },
   ];
 
   if (loading) {
@@ -175,6 +177,9 @@ const TeacherDashboard = () => {
         )}
         {activeTab === 'messages' && (
           <MessagesPanel token={token} t={t} />
+        )}
+        {activeTab === 'kids' && (
+          <TeacherKidsPanel classrooms={classrooms} schedule={schedule} token={token} t={t} />
         )}
       </main>
 

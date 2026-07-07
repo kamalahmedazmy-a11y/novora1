@@ -49,6 +49,10 @@ const userSchema = new mongoose.Schema({
         type: Boolean,
         default: true
     },
+    avatarId: {
+        type: String,
+        default: 'default'
+    },
     // --- Auth/security (Phase 0) ---
     isVerified: {
         type: Boolean,

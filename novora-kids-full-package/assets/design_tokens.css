@@ -1,0 +1,111 @@
+/* ============================================================
+   Novora Kids — Design Tokens (مستخرجة حرفيًا من ملف الديزين المعتمد)
+   استخدم هذه القيم كما هي بدون تقريب أو تغيير.
+   ============================================================ */
+
+:root {
+  /* Colors */
+  --nk-bg: #1a0933;
+  --nk-surface: #3a1d6e;
+  --nk-accent: #7F77DD;
+  --nk-lavender: #EEEDFE;
+  --nk-gold: #FAC775;
+  --nk-gold-deep: #E3A44C;
+  --nk-gold-light: #FDE3AE;
+  --nk-gold-shadow: #b8873f;
+
+  --nk-bg-2: #2a1450;
+  --nk-bg-3: #241049;
+  --nk-bg-4: #0f0620;
+
+  --nk-lavender-soft: #D9D5F9;
+  --nk-lavender-soft-2: #DDD9FA;
+
+  --nk-brown-light: #C98A4B;
+  --nk-brown: #B77A3C;
+  --nk-brown-deep: #9C6B4A;
+
+  /* Typography */
+  --nk-font: 'Baloo 2', sans-serif;
+  /* weights used across the design: 500 (regular-ish), 600 (semi), 800 (headings/buttons) */
+}
+
+/* ============================================================
+   Motion Identity — نفس الأسماء والنسب المئوية حرفيًا
+   ============================================================ */
+
+@keyframes nkBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes nkSparkle {
+  0%, 100% { opacity: .15; transform: scale(.55) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.1) rotate(40deg); }
+}
+
+@keyframes nkPulse {
+  0% { box-shadow: 0 0 0 0 rgba(250,199,117,.55); }
+  70% { box-shadow: 0 0 0 18px rgba(250,199,117,0); }
+  100% { box-shadow: 0 0 0 0 rgba(250,199,117,0); }
+}
+
+@keyframes nkGlow {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(250,199,117,.45)); }
+  50% { filter: drop-shadow(0 0 18px rgba(250,199,117,.95)); }
+}
+
+@keyframes nkBurst {
+  0% { transform: scale(.3); opacity: 0; }
+  55% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes nkRays {
+  0%, 100% { transform: scale(1); opacity: .7; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes nkConfetti {
+  0% { transform: translateY(-40px) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(300px) rotate(520deg); opacity: 0; }
+}
+
+@keyframes nkSun {
+  0%, 100% { box-shadow: 0 0 24px 6px rgba(250,199,117,.55); }
+  50% { box-shadow: 0 0 40px 14px rgba(250,199,117,.8); }
+}
+
+/* ============================================================
+   Component patterns (استخدمها كمرجع لأي زر/بطاقة جديدة)
+   ============================================================ */
+
+/* زر ذهبي أساسي بإحساس الضغط ثلاثي الأبعاد */
+.nk-button-primary {
+  background: var(--nk-gold);
+  border-radius: 999px;
+  box-shadow: 0 5px 0 var(--nk-gold-shadow);
+  font-family: var(--nk-font);
+  font-weight: 800;
+  color: var(--nk-bg);
+  border: none;
+  cursor: pointer;
+}
+
+/* بطاقة عامة */
+.nk-card {
+  background: var(--nk-surface);
+  border-radius: 24px;
+  box-shadow: 0 14px 34px rgba(0,0,0,.4);
+}
+
+/* شارة/pill صغيرة (مثال: شارة KIDS) */
+.nk-badge {
+  background: var(--nk-gold);
+  color: var(--nk-bg);
+  border-radius: 7px;
+  font-family: var(--nk-font);
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}

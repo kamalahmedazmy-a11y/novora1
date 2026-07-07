@@ -207,6 +207,7 @@ router.post('/login', validate(loginSchema), async (req, res) => {
                 email: user.email,
                 role: user.role,
                 schoolId: user.schoolId,
+                avatarId: user.avatarId,
                 token: generateToken(user._id, user.schoolId, user.role),
                 refreshToken: await issueRefreshToken(user._id),
             });
@@ -231,6 +232,7 @@ router.get('/me', protect, async (req, res) => {
             role: req.user.role,
             schoolId: req.user.schoolId,
             parentOf: req.user.parentOf,
+            avatarId: req.user.avatarId,
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
