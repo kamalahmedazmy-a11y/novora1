@@ -385,33 +385,34 @@ const ChapterView = () => {
                 .chapter-view-container {
                     padding: 2rem 0 4rem;
                     min-height: 90vh;
-                    background-color: #f8fafc;
+                    background-color: var(--nv-canvas);
                 }
-                
+
                 .btn-back {
                     display: flex;
                     align-items: center;
                     gap: 0.5rem;
                     background: white;
-                    border: 1px solid #e2e8f0;
-                    padding: 0.5rem 1rem;
-                    border-radius: 99px;
-                    color: #64748b;
-                    font-weight: 500;
+                    border: 1px solid var(--nv-border-2);
+                    padding: 0.6rem 1.1rem;
+                    min-height: 44px;
+                    border-radius: 999px;
+                    color: var(--nv-text-muted);
+                    font-weight: 600;
+                    font-family: inherit;
                     margin-bottom: 2rem;
                     transition: all 0.2s;
                     cursor: pointer;
                 }
                 .btn-back:hover {
-                    color: var(--brand-primary);
-                    border-color: var(--brand-primary);
-                    transform: translateX(-5px);
+                    color: var(--nv-primary);
+                    border-color: var(--nv-primary);
                 }
 
                 /* Hero Section */
                 .chapter-hero {
                     position: relative;
-                    background: linear-gradient(135deg, var(--brand-primary) 0%, var(--color-deep-purple) 100%);
+                    background: var(--nv-grad-deep);
                     color: white;
                     padding: 3rem;
                     border-radius: 20px;

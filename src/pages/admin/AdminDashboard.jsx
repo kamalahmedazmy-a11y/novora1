@@ -447,7 +447,26 @@ const AdminDashboard = () => {
                 .w-full { width: 100%; }
                 .loading, .error-box { text-align: center; padding: 3rem; color: var(--nv-muted); font-size: 1.1rem; }
                 .error-box { color: var(--nv-red); display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
-            
+
+                /* RTL-safe input group corners */
+                .input-group input { border-start-end-radius: 0; border-end-end-radius: 0; }
+                .input-group .suffix {
+                    border-inline-start: none;
+                    border-start-end-radius: 9px; border-end-end-radius: 9px;
+                }
+
+                /* ============ Responsive (tablet / mobile) ============ */
+                @media (max-width: 1023px) {
+                    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+                }
+                @media (max-width: 600px) {
+                    .header-content { flex-wrap: wrap; gap: 0.5rem; }
+                    .user-area { flex-wrap: wrap; }
+                    .metrics-grid { grid-template-columns: 1fr; }
+                    .schools-grid { grid-template-columns: 1fr; }
+                    .page-header { flex-wrap: wrap; gap: 0.75rem; }
+                    .btn-primary, .btn-status, .form-group input { min-height: 44px; }
+                }
             `}</style>
         </div>
     );

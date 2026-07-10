@@ -9,8 +9,7 @@ import 'leaflet/dist/leaflet.css';
 import { io } from 'socket.io-client';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
-import LanguageToggle from '../../components/common/LanguageToggle';
-import NotificationBell from '../../components/common/NotificationBell';
+import { DashboardShell } from '../../components/core';
 
 const BusSupervisorDashboard = () => {
   const { user, logout } = useAuth();
@@ -238,8 +237,8 @@ const BusSupervisorDashboard = () => {
   if (loading) {
     return (
       <div style={styles.loadingContainer}>
-        <div style={styles.spinner} />
-        <p style={{ color: '#64748b', marginTop: '1rem' }}>Loading bus dashboard...</p>
+        <div className="nv-spinner" />
+        <p style={{ color: 'var(--nv-text-soft)', marginTop: '1rem', fontWeight: 600 }}>Loading bus dashboard...</p>
       </div>
     );
   }
@@ -247,19 +246,19 @@ const BusSupervisorDashboard = () => {
   const sorted = [...students].sort((a, b) => (a.stopOrder ?? 0) - (b.stopOrder ?? 0));
 
   const statTiles = [
-    { label: 'Registered', value: dashboard?.registered ?? 0, icon: Users, color: 'var(--brand-primary)', bg: 'var(--color-bg-purple)' },
-    { label: 'Expected Today', value: dashboard?.expectedToday ?? 0, icon: Clock, color: '#0ea5e9', bg: '#e0f2fe' },
-    { label: 'Picked Up', value: dashboard?.pickedUp ?? 0, icon: CheckCircle, color: '#10b981', bg: '#ecfdf5' },
-    { label: 'Remaining', value: dashboard?.remaining ?? 0, icon: MapPin, color: '#f59e0b', bg: '#fef3c7' },
-    { label: 'Arrived', value: dashboard?.arrived ?? 0, icon: Flag, color: '#7c3aed', bg: '#f5f3ff' },
+    { label: 'Registered', value: dashboard?.registered ?? 0, icon: Users },
+    { label: 'Expected Today', value: dashboard?.expectedToday ?? 0, icon: Clock },
+    { label: 'Picked Up', value: dashboard?.pickedUp ?? 0, icon: CheckCircle },
+    { label: 'Remaining', value: dashboard?.remaining ?? 0, icon: MapPin },
+    { label: 'Arrived', value: dashboard?.arrived ?? 0, icon: Flag },
   ];
 
   const statusStyle = (status) => {
     switch (status) {
-      case 'picked_up': return { background: '#ecfdf5', color: '#10b981' };
-      case 'arrived': return { background: '#f5f3ff', color: '#7c3aed' };
-      case 'absent': return { background: '#fef2f2', color: '#ef4444' };
-      default: return { background: '#fef3c7', color: '#b45309' };
+      case 'picked_up': return { background: '#e7f6ed', color: '#16a34a' };
+      case 'arrived': return { background: 'var(--nv-surface-3)', color: 'var(--nv-primary)' };
+      case 'absent': return { background: '#fbe9e9', color: '#dc2626' };
+      default: return { background: '#fdf0db', color: '#d97706' };
     }
   };
 
@@ -273,34 +272,30 @@ const BusSupervisorDashboard = () => {
   };
 
   return (
-    <div style={styles.container}>
-      {/* Header */}
-      <header style={styles.header} className="glass">
-        <div className="container" style={styles.headerContent}>
-          <div style={styles.logoArea}>
-            <img src="/novora-logo.png" alt="Novora" style={{ height: 26, width: 'auto', display: 'block' }} />
-            <span style={styles.roleBadge}>Bus Supervisor</span>
-          </div>
-          <div style={styles.userArea}>
-            <LanguageToggle />
-            <NotificationBell />
-            <div style={styles.userAvatar}><User size={20} /></div>
-            <span style={styles.userName}>{user?.name}</span>
-            <button onClick={handleLogout} style={styles.btnLogout} title="Logout"><LogOut size={20} /></button>
-          </div>
+    <DashboardShell
+      nav={[{ id: 'route', label: route?.name || 'My Route', icon: <Bus size={18} /> }]}
+      active="route"
+      onNavigate={() => {}}
+      roleLabel="Bus Supervisor"
+      userName={user?.name}
+      onLogout={handleLogout}
+      sidebarFoot={bus && (
+        <div style={{ fontSize: 12, color: 'var(--nv-text-soft)', lineHeight: 1.5, fontWeight: 600 }}>
+          <b style={{ color: 'var(--nv-primary)' }}>{bus?.busNumber ? `Bus ${bus.busNumber}` : 'Bus'}</b>
+          {bus?.plate ? <><br />Plate {bus.plate}</> : null}
+          {bus?.capacity ? <><br />Capacity {bus.capacity}</> : null}
         </div>
-      </header>
-
-      <main className="container" style={styles.main}>
+      )}
+    >
         {/* Sub-line: bus number + route */}
-        <div style={styles.subLine} className="card">
+        <div style={styles.subLine} className="nv-card">
           <div style={styles.busIcon}><Bus size={26} /></div>
           <div>
-            <h2 style={{ margin: 0, fontSize: '1.3rem' }}>
-              {bus?.busNumber ? `Bus ${bus.busNumber}` : 'Bus'} <span style={{ color: '#cbd5e1' }}>·</span>{' '}
-              <span className="text-gradient">{route?.name || 'My Route'}</span>
+            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: 'var(--nv-text)' }}>
+              {bus?.busNumber ? `Bus ${bus.busNumber}` : 'Bus'} <span style={{ color: 'var(--nv-text-disabled)' }}>·</span>{' '}
+              <span style={{ color: 'var(--nv-primary)' }}>{route?.name || 'My Route'}</span>
             </h2>
-            <p style={{ color: '#64748b', margin: '0.2rem 0 0', fontSize: '0.9rem' }}>
+            <p style={{ color: 'var(--nv-text-soft)', margin: '0.2rem 0 0', fontSize: 13, fontWeight: 500 }}>
               {bus?.plate ? `Plate ${bus.plate}` : ''}{bus?.capacity ? ` · Capacity ${bus.capacity}` : ''}
               {route?.notifyLeadMinutes != null ? ` · Notify ${route.notifyLeadMinutes} min ahead` : ''}
             </p>
@@ -314,15 +309,13 @@ const BusSupervisorDashboard = () => {
           </div>
         )}
 
-        {/* Stat cards */}
+        {/* Stat cards (reference lavender anatomy) */}
         <div style={styles.statsRow}>
-          {statTiles.map(t => (
-            <div key={t.label} style={styles.statCard} className="card">
-              <div style={{ ...styles.statIcon, color: t.color, background: t.bg }}><t.icon size={24} /></div>
-              <div>
-                <span style={styles.statLabel}>{t.label}</span>
-                <span style={styles.statValue}>{t.value}</span>
-              </div>
+          {statTiles.map(tile => (
+            <div key={tile.label} className="nv-stat" style={{ flex: 1, minWidth: 150 }}>
+              <div className="nv-stat__icon"><tile.icon size={17} color="var(--nv-primary)" /></div>
+              <div className="nv-stat__value">{tile.value}</div>
+              <div className="nv-stat__label">{tile.label}</div>
             </div>
           ))}
         </div>
@@ -364,7 +357,7 @@ const BusSupervisorDashboard = () => {
         )}
 
         {/* Map */}
-        <div style={styles.reportCard} className="card">
+        <div style={styles.reportCard} className="nv-card">
           <h3 style={styles.cardTitle}>
             <MapPin size={20} style={{ color: 'var(--brand-primary)' }} />
             Route Map
@@ -376,7 +369,7 @@ const BusSupervisorDashboard = () => {
         </div>
 
         {/* Student list */}
-        <div style={styles.reportCard} className="card">
+        <div style={styles.reportCard} className="nv-card">
           <h3 style={styles.cardTitle}>
             <Users size={20} style={{ color: 'var(--brand-primary)' }} />
             Students (by stop order)
@@ -466,7 +459,7 @@ const BusSupervisorDashboard = () => {
             </div>
           )}
         </div>
-      </main>
+      
 
       <style>{`
         @keyframes spin { to { transform: rotate(360deg); } }
@@ -477,137 +470,94 @@ const BusSupervisorDashboard = () => {
         }
         .leaflet-container { font-family: inherit; }
       `}</style>
-    </div>
+    </DashboardShell>
   );
 };
 
+/* Token-based styles matching the reference (cards 16px, pills 999, 44px targets). */
 const styles = {
-  container: { paddingBottom: '4rem' },
   loadingContainer: {
     display: 'flex', flexDirection: 'column', alignItems: 'center',
-    justifyContent: 'center', minHeight: '100vh'
+    justifyContent: 'center', minHeight: '100vh', background: 'var(--nv-frame)'
   },
-  spinner: {
-    width: 40, height: 40, border: '4px solid #e2e8f0',
-    borderTopColor: '#7c3aed', borderRadius: '50%',
-    animation: 'spin 0.8s linear infinite'
-  },
-  header: {
-    padding: '1rem 0', marginBottom: '2rem', position: 'sticky',
-    top: 0, zIndex: 100
-  },
-  headerContent: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-  },
-  logoArea: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
-  roleBadge: {
-    fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase',
-    letterSpacing: '1px', padding: '0.25rem 0.75rem',
-    background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
-    color: 'white', borderRadius: 99
-  },
-  userArea: {
-    display: 'flex', alignItems: 'center', gap: '0.75rem',
-    background: 'rgba(255,255,255,0.8)', padding: '0.5rem 1rem',
-    borderRadius: 99, border: '1px solid white',
-    boxShadow: 'var(--shadow-sm)', backdropFilter: 'blur(8px)'
-  },
-  userAvatar: {
-    width: 32, height: 32, background: 'var(--color-bg-purple)',
-    color: 'var(--brand-primary)', borderRadius: '50%',
-    display: 'flex', alignItems: 'center', justifyContent: 'center'
-  },
-  userName: { fontWeight: 600, color: 'var(--text-primary)' },
-  btnLogout: {
-    background: 'none', border: 'none', color: '#94a3b8',
-    cursor: 'pointer', padding: '0.25rem', borderRadius: '50%', display: 'flex'
-  },
-  main: { paddingBottom: '2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' },
   subLine: {
-    display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem 1.5rem'
+    display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.1rem 1.25rem'
   },
   busIcon: {
-    width: 52, height: 52, borderRadius: 14, background: 'var(--color-bg-purple)',
-    color: 'var(--brand-primary)', display: 'flex', alignItems: 'center',
+    width: 52, height: 52, borderRadius: 14, background: 'var(--nv-lavender)',
+    color: 'var(--nv-primary)', display: 'flex', alignItems: 'center',
     justifyContent: 'center', flexShrink: 0
   },
-  statsRow: { display: 'flex', gap: '1.25rem', flexWrap: 'wrap' },
-  statCard: { flex: 1, minWidth: '170px', display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem' },
-  statIcon: {
-    width: 48, height: 48, borderRadius: '12px', background: 'var(--color-bg-purple)',
-    color: 'var(--brand-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
-  },
-  statLabel: { display: 'block', fontSize: '0.78rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' },
-  statValue: { display: 'block', fontSize: '1.75rem', fontWeight: 800, color: '#1e293b' },
-  actionRow: { display: 'flex', gap: '1rem', flexWrap: 'wrap' },
+  statsRow: { display: 'flex', gap: '1rem', flexWrap: 'wrap' },
+  actionRow: { display: 'flex', gap: '0.75rem', flexWrap: 'wrap' },
   actionBtnPrimary: {
     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-    padding: '0.85rem 1.5rem', background: 'var(--brand-primary)', color: '#fff',
-    border: 'none', borderRadius: '12px', fontWeight: 700, cursor: 'pointer',
-    fontFamily: 'inherit', fontSize: '0.95rem', boxShadow: '0 4px 12px rgba(124,58,237,0.3)'
+    padding: '11px 20px', minHeight: 44, background: 'var(--nv-primary)', color: '#fff',
+    border: 'none', borderRadius: 11, fontWeight: 700, cursor: 'pointer',
+    fontFamily: 'inherit', fontSize: 13.5, boxShadow: 'var(--nv-shadow-pop)'
   },
   actionBtnSecondary: {
     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-    padding: '0.85rem 1.5rem', background: '#fff', color: 'var(--brand-primary)',
-    border: '2px solid var(--brand-primary)', borderRadius: '12px', fontWeight: 700,
-    cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem'
+    padding: '11px 20px', minHeight: 44, background: 'var(--nv-surface-3)', color: 'var(--nv-primary)',
+    border: 'none', borderRadius: 11, fontWeight: 700,
+    cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5
   },
   liveBtnOff: {
     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-    padding: '0.85rem 1.5rem', background: '#fff', color: '#0f766e',
-    border: '2px solid #14b8a6', borderRadius: '12px', fontWeight: 700,
-    cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.95rem'
+    padding: '11px 20px', minHeight: 44, background: '#fff', color: '#16a34a',
+    border: '2px solid #a7dbb8', borderRadius: 11, fontWeight: 700,
+    cursor: 'pointer', fontFamily: 'inherit', fontSize: 13.5
   },
   liveBtnOn: {
     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
-    padding: '0.85rem 1.5rem', background: '#059669', color: '#fff',
-    border: 'none', borderRadius: '12px', fontWeight: 700, cursor: 'pointer',
-    fontFamily: 'inherit', fontSize: '0.95rem', boxShadow: '0 4px 12px rgba(5,150,105,0.3)'
+    padding: '11px 20px', minHeight: 44, background: '#16a34a', color: '#fff',
+    border: 'none', borderRadius: 11, fontWeight: 700, cursor: 'pointer',
+    fontFamily: 'inherit', fontSize: 13.5, boxShadow: '0 4px 12px rgba(22,163,74,0.3)'
   },
   liveBanner: {
     display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.85rem 1rem',
-    background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: '12px',
-    color: '#047857', fontWeight: 600, fontSize: '0.9rem'
+    background: '#e7f6ed', border: '1px solid #bfe6cb', borderRadius: 12,
+    color: '#16a34a', fontWeight: 600, fontSize: 13
   },
   liveDot: {
-    width: 10, height: 10, borderRadius: '50%', background: '#10b981',
+    width: 10, height: 10, borderRadius: '50%', background: '#16a34a',
     boxShadow: '0 0 0 0 rgba(16,185,129,0.6)', animation: 'livePulse 1.4s infinite'
   },
-  reportCard: { minWidth: '300px' },
-  cardTitle: { fontSize: '1.15rem', fontWeight: 700, color: '#1e293b', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' },
-  historyList: { display: 'flex', flexDirection: 'column', gap: '0.6rem' },
+  reportCard: { minWidth: 280, padding: 18 },
+  cardTitle: { fontSize: 14, fontWeight: 700, color: 'var(--nv-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  historyList: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
   studentRow: {
     display: 'flex', alignItems: 'center', gap: '0.85rem',
-    padding: '0.85rem', background: '#f8fafc', borderRadius: '10px',
-    border: '1px solid #f1f5f9', cursor: 'pointer', transition: 'all 0.15s'
+    padding: '9px 11px', background: 'var(--nv-frame)', borderRadius: 11,
+    border: '1px solid #f3effa', cursor: 'pointer', transition: 'all 0.15s'
   },
   studentRowActive: {
-    background: '#f5f3ff', borderColor: '#ddd0f7', boxShadow: '0 0 0 3px rgba(124,58,237,0.08)'
+    background: 'var(--nv-surface-3)', borderColor: 'var(--nv-light)', boxShadow: '0 0 0 3px rgba(147,112,219,0.12)'
   },
   stopBadge: {
-    width: 34, height: 34, borderRadius: '50%', background: 'var(--brand-primary)',
+    width: 34, height: 34, borderRadius: 10, background: 'var(--nv-grad-brand)',
     color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center',
-    fontWeight: 800, fontSize: '0.9rem', flexShrink: 0
+    fontWeight: 800, fontSize: 13, flexShrink: 0
   },
-  statusBadge: { padding: '0.2rem 0.55rem', borderRadius: 99, fontSize: '0.72rem', fontWeight: 700 },
-  mapsLink: { color: 'var(--brand-primary)', fontWeight: 600, textDecoration: 'none', fontSize: '0.82rem' },
+  statusBadge: { padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700 },
+  mapsLink: { color: 'var(--nv-primary)', fontWeight: 700, textDecoration: 'none', fontSize: 12.5 },
   pickupBtn: {
-    padding: '0.5rem 0.9rem', background: 'var(--brand-primary)', color: '#fff',
-    border: 'none', borderRadius: '9px', fontWeight: 700, cursor: 'pointer',
-    fontFamily: 'inherit', fontSize: '0.83rem', whiteSpace: 'nowrap'
+    padding: '9px 14px', minHeight: 40, background: 'var(--nv-primary)', color: '#fff',
+    border: 'none', borderRadius: 11, fontWeight: 700, cursor: 'pointer',
+    fontFamily: 'inherit', fontSize: 12.5, whiteSpace: 'nowrap'
   },
   absentPill: {
-    padding: '0.35rem 0.8rem', background: '#fef2f2', color: '#ef4444',
-    borderRadius: 99, fontWeight: 700, fontSize: '0.8rem', whiteSpace: 'nowrap'
+    padding: '5px 12px', background: '#fbe9e9', color: '#dc2626',
+    borderRadius: 999, fontWeight: 700, fontSize: 12, whiteSpace: 'nowrap'
   },
   errorBox: {
     display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem',
-    background: '#fef2f2', border: '1px solid #fee2e2', borderRadius: '12px',
-    color: '#ef4444'
+    background: '#fbe9e9', border: '1px solid #f4caca', borderRadius: 12,
+    color: '#dc2626', fontWeight: 600
   },
   emptyState: {
-    textAlign: 'center', padding: '3rem 1rem', color: '#94a3b8',
-    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem'
+    textAlign: 'center', padding: '3rem 1rem', color: 'var(--nv-text-faint)',
+    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', fontWeight: 600
   }
 };
 

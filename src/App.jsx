@@ -31,7 +31,11 @@ import OnboardingWizard from './pages/onboarding/OnboardingWizard';
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: '#0F172A', color: '#F8FAFC' }}>Loading...</div>;
+  if (loading) return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', background: 'var(--nv-frame, #fbfaff)' }}>
+      <div className="nv-spinner" />
+    </div>
+  );
   return user ? children : <Navigate to="/auth" />;
 };
 

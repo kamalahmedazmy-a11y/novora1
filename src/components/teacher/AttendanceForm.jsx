@@ -1,35 +1,45 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Check, ClipboardList, ShieldAlert } from 'lucide-react';
+import { Card, Badge, PersonCell, PageTitle } from '../core';
 
-const AttendanceForm = ({ classroomId }) => {
+const STATUSES = ['present', 'absent', 'late', 'excused'];
+const STATUS_TONE = { present: 'success', absent: 'danger', late: 'warn', excused: 'info' };
+const STATUS_SOLID = { present: '#16a34a', absent: '#dc2626', late: '#d97706', excused: '#2563eb' };
+
+// Reference anatomy: attendance checklist — one row per student (avatar +
+// name + status pills), "mark all present", date picker, save button.
+const AttendanceForm = ({ classrooms = [], token }) => {
     const { user } = useAuth();
+    const authToken = token || user?.token;
+    const [classroomId, setClassroomId] = useState(classrooms[0]?._id || '');
     const [students, setStudents] = useState([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const [saved, setSaved] = useState(false);
     const [attendanceDate, setAttendanceDate] = useState(new Date().toISOString().split('T')[0]);
     const [statuses, setStatuses] = useState({}); // studentId -> status
 
     useEffect(() => {
-        if (classroomId) {
-            fetchStudents();
-        }
+        if (!classroomId && classrooms[0]?._id) setClassroomId(classrooms[0]._id);
+    }, [classrooms]);
+
+    useEffect(() => {
+        if (classroomId) fetchStudents();
     }, [classroomId]);
 
     const fetchStudents = async () => {
         setLoading(true);
+        setSaved(false);
         try {
             const res = await fetch(`/api/teacher/classrooms/${classroomId}/students`, {
-                headers: { Authorization: `Bearer ${user.token}` }
+                headers: { Authorization: `Bearer ${authToken}` }
             });
             const data = await res.json();
             if (res.ok) {
                 setStudents(data);
-                // Initialize default status to 'present' for all students
                 const initialStatuses = {};
-                data.forEach(s => {
-                    initialStatuses[s._id] = 'present';
-                });
+                data.forEach(s => { initialStatuses[s._id] = 'present'; });
                 setStatuses(initialStatuses);
                 setError(null);
             } else {
@@ -43,35 +53,28 @@ const AttendanceForm = ({ classroomId }) => {
     };
 
     const handleStatusChange = (studentId, status) => {
-        setStatuses(prev => ({
-            ...prev,
-            [studentId]: status
-        }));
+        setSaved(false);
+        setStatuses(prev => ({ ...prev, [studentId]: status }));
+    };
+
+    const markAllPresent = () => {
+        setSaved(false);
+        setStatuses(Object.fromEntries(students.map(s => [s._id, 'present'])));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        const records = Object.entries(statuses).map(([studentId, status]) => ({
-            studentId,
-            status
-        }));
+        const records = Object.entries(statuses).map(([studentId, status]) => ({ studentId, status }));
 
         try {
             const res = await fetch('/api/teacher/attendance', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${user.token}`
-                },
-                body: JSON.stringify({
-                    classroomId,
-                    date: attendanceDate,
-                    records
-                })
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+                body: JSON.stringify({ classroomId, date: attendanceDate, records })
             });
 
             if (res.ok) {
-                alert('Attendance submitted successfully!');
+                setSaved(true);
             } else {
                 const data = await res.json();
                 alert(data.message || 'Error submitting attendance');
@@ -81,145 +84,81 @@ const AttendanceForm = ({ classroomId }) => {
         }
     };
 
-    if (loading) return <div>Loading students for attendance...</div>;
-    if (error) return <div className="error-box"><ShieldAlert size={16} /> {error}</div>;
-    if (students.length === 0) return <div>No active students enrolled in this class.</div>;
+    const presentCount = Object.values(statuses).filter(s => s === 'present').length;
 
     return (
-        <div className="attendance-form-container">
-            <div className="attendance-header">
-                <h3><ClipboardList size={18} /> Take Attendance</h3>
-                <input 
-                    type="date" 
-                    value={attendanceDate} 
-                    onChange={(e) => setAttendanceDate(e.target.value)} 
-                    className="date-picker"
-                />
-            </div>
+        <>
+            <PageTitle title={
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                    <ClipboardList size={22} color="var(--nv-primary)" /> Attendance
+                </span>
+            } />
 
-            <form onSubmit={handleSubmit}>
-                <div className="students-list">
-                    {students.map((student) => (
-                        <div key={student._id} className="student-attendance-row">
-                            <span className="student-name">{student.name}</span>
-                            <div className="status-options">
-                                {['present', 'absent', 'late', 'excused'].map((status) => (
-                                    <label key={status} className={`status-label ${status} ${statuses[student._id] === status ? 'checked' : ''}`}>
-                                        <input 
-                                            type="radio" 
-                                            name={`status-${student._id}`} 
-                                            value={status}
-                                            checked={statuses[student._id] === status}
-                                            onChange={() => handleStatusChange(student._id, status)}
-                                        />
-                                        <span className="status-text">{status}</span>
-                                    </label>
-                                ))}
-                            </div>
+            <Card
+                title={<span><b style={{ color: 'var(--nv-primary)' }}>{presentCount}</b><span style={{ color: 'var(--nv-text-soft)', fontWeight: 600 }}> / {students.length} present</span></span>}
+                action={
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                        <select className="nv-input" style={{ width: 'auto', padding: '8px 10px' }} value={classroomId} onChange={e => setClassroomId(e.target.value)}>
+                            {classrooms.map(c => <option key={c._id} value={c._id}>{c.name}</option>)}
+                        </select>
+                        <input type="date" className="nv-input" style={{ width: 'auto', padding: '8px 10px' }} value={attendanceDate} onChange={(e) => setAttendanceDate(e.target.value)} />
+                        <button type="button" className="nv-btn nv-btn--soft" onClick={markAllPresent}>Mark all</button>
+                    </div>
+                }
+            >
+                {loading ? (
+                    <p style={{ color: 'var(--nv-text-soft)', fontWeight: 600 }}>Loading students…</p>
+                ) : error ? (
+                    <p style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#dc2626', fontWeight: 600 }}><ShieldAlert size={16} /> {error}</p>
+                ) : students.length === 0 ? (
+                    <p style={{ color: 'var(--nv-text-faint)', fontWeight: 600 }}>No active students enrolled in this class.</p>
+                ) : (
+                    <form onSubmit={handleSubmit}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 16 }}>
+                            {students.map((student) => (
+                                <div key={student._id} className="nv-listrow" style={{ justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                                    <PersonCell name={student.name} sub={student.email} />
+                                    <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                                        {STATUSES.map((status) => {
+                                            const checked = statuses[student._id] === status;
+                                            return (
+                                                <label key={status} style={{ cursor: 'pointer' }}>
+                                                    <input
+                                                        type="radio"
+                                                        name={`status-${student._id}`}
+                                                        value={status}
+                                                        checked={checked}
+                                                        onChange={() => handleStatusChange(student._id, status)}
+                                                        style={{ display: 'none' }}
+                                                    />
+                                                    <Badge
+                                                        tone={STATUS_TONE[status]}
+                                                        style={checked ? { background: STATUS_SOLID[status], color: '#fff', minHeight: 28 } : { minHeight: 28, opacity: .75 }}
+                                                    >
+                                                        {status}
+                                                    </Badge>
+                                                </label>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                    ))}
-                </div>
 
-                <button type="submit" className="btn-submit">
-                    <Check size={18} /> Save Attendance
-                </button>
-            </form>
+                        <button type="submit" className="nv-btn nv-btn--primary" style={{ width: '100%' }}>
+                            <Check size={16} /> Save Attendance
+                        </button>
 
-            <style>{`
-                .attendance-form-container {
-                    background: rgba(30, 41, 59, 0.4);
-                    border: 1px solid rgba(255, 255, 255, 0.05);
-                    border-radius: 16px;
-                    padding: 1.5rem;
-                }
-                .attendance-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    margin-bottom: 1.5rem;
-                    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-                    padding-bottom: 0.75rem;
-                }
-                .attendance-header h3 {
-                    display: flex;
-                    align-items: center;
-                    gap: 0.5rem;
-                    color: white;
-                }
-                .date-picker {
-                    padding: 0.4rem 0.8rem;
-                    background: rgba(15, 23, 42, 0.6);
-                    border: 1px solid rgba(255, 255, 255, 0.1);
-                    border-radius: 8px;
-                    color: white;
-                    outline: none;
-                }
-                .students-list {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 1rem;
-                    margin-bottom: 1.5rem;
-                }
-                .student-attendance-row {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    padding: 0.75rem;
-                    background: rgba(255, 255, 255, 0.02);
-                    border-radius: 10px;
-                    border: 1px solid rgba(255, 255, 255, 0.03);
-                }
-                .student-name {
-                    font-weight: 600;
-                    color: #E2E8F0;
-                }
-                .status-options {
-                    display: flex;
-                    gap: 0.5rem;
-                }
-                .status-label {
-                    cursor: pointer;
-                    padding: 0.3rem 0.75rem;
-                    border-radius: 6px;
-                    font-size: 0.8rem;
-                    font-weight: 600;
-                    text-transform: uppercase;
-                    border: 1px solid transparent;
-                    transition: all 0.2s;
-                }
-                .status-label input {
-                    display: none;
-                }
-                .status-label.present { background: rgba(16, 185, 129, 0.05); color: #10B981; border-color: rgba(16, 185, 129, 0.1); }
-                .status-label.absent { background: rgba(239, 68, 68, 0.05); color: #EF4444; border-color: rgba(239, 68, 68, 0.1); }
-                .status-label.late { background: rgba(245, 158, 11, 0.05); color: #F59E0B; border-color: rgba(245, 158, 11, 0.1); }
-                .status-label.excused { background: rgba(99, 102, 241, 0.05); color: #6366F1; border-color: rgba(99, 102, 241, 0.1); }
-
-                .status-label.present.checked { background: #10B981; color: white; }
-                .status-label.absent.checked { background: #EF4444; color: white; }
-                .status-label.late.checked { background: #F59E0B; color: white; }
-                .status-label.excused.checked { background: #6366F1; color: white; }
-
-                .btn-submit {
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 0.5rem;
-                    width: 100%;
-                    padding: 0.75rem;
-                    background: linear-gradient(90deg, #10B981, #059669);
-                    color: white;
-                    border: none;
-                    border-radius: 8px;
-                    font-weight: 700;
-                    cursor: pointer;
-                    transition: all 0.2s;
-                }
-                .btn-submit:hover {
-                    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
-                }
-            `}</style>
-        </div>
+                        {saved && (
+                            <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8, padding: '9px 12px', borderRadius: 11, background: 'var(--nv-cream)', border: '1px solid #f0ecae' }}>
+                                <Check size={15} color="#8a7a16" strokeWidth={2.4} />
+                                <span style={{ fontSize: 12.5, fontWeight: 600, color: '#7a6c14' }}>Attendance saved for {attendanceDate}</span>
+                            </div>
+                        )}
+                    </form>
+                )}
+            </Card>
+        </>
     );
 };
 

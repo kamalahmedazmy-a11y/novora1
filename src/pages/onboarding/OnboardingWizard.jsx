@@ -331,7 +331,7 @@ const OnboardingWizard = () => {
             </main>
 
             <style>{`
-                .ob-container { min-height: 100vh; background: var(--nv-bg, #0F172A); color: var(--nv-text, #1e293b); font-family: var(--nv-font, system-ui); padding-bottom: 3rem; }
+                .ob-container { min-height: 100vh; background: var(--nv-canvas, #eeecf4); color: var(--nv-text, #2a1f38); font-family: var(--nv-font, system-ui); padding-bottom: 3rem; }
                 .ob-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; border-bottom: 1px solid var(--nv-border-2, #e5e7eb); background: var(--nv-surface, #fff); }
                 .ob-brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 800; }
                 .ob-logo { height: 26px; }
@@ -370,6 +370,13 @@ const OnboardingWizard = () => {
                 .ob-done-icon { color: var(--nv-primary, #663399); }
                 .spin { animation: ob-spin 1s linear infinite; }
                 @keyframes ob-spin { to { transform: rotate(360deg); } }
+
+                @media (max-width: 600px) {
+                    .ob-header { padding: 0.85rem 1rem; }
+                    .ob-card { padding: 1.25rem; margin: 0 1rem; }
+                    .ob-btn, .ob-form input { min-height: 44px; }
+                    .ob-actions { flex-wrap: wrap; gap: 0.75rem; }
+                }
             `}</style>
         </div>
     );

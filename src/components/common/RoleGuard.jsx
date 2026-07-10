@@ -7,8 +7,8 @@ const RoleGuard = ({ children, allowedRoles }) => {
 
     if (loading) {
         return (
-            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: '#0F172A', color: '#F8FAFC' }}>
-                Loading authorization...
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', background: 'var(--nv-frame, #fbfaff)' }}>
+                <div className="nv-spinner" />
             </div>
         );
     }

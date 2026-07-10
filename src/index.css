@@ -1,16 +1,18 @@
 :root {
-  /* Expanded Purple Palette - Richer & More Vibrant */
-  --color-ultra-deep-purple: #2e1065;
-  --color-deep-purple: #4c1d95;
-  --color-royal-purple: #6b21a8;
-  --color-vivid-purple: #7c3aed;
-  --color-electric-purple: #9333ea;
-  --color-primary-purple: #8b5cf6;
-  --color-light-purple: #a78bfa;
-  --color-bright-purple: #c084fc;
-  --color-pale-purple: #ddd6fe;
-  --color-lavender: #e9d5ff;
-  --color-bg-purple: #f5f3ff;
+  /* Legacy palette — REMAPPED to the approved "Novora Dashboards" design
+     tokens so any pre-migration component that still references these vars
+     automatically renders in the official brand purple (#663399 family). */
+  --color-ultra-deep-purple: #2a1f38;
+  --color-deep-purple: #3a2256;
+  --color-royal-purple: #56297f;
+  --color-vivid-purple: #663399;
+  --color-electric-purple: #663399;
+  --color-primary-purple: #9370DB;
+  --color-light-purple: #9370DB;
+  --color-bright-purple: #b08fd6;
+  --color-pale-purple: #E6E6FA;
+  --color-lavender: #E6E6FA;
+  --color-bg-purple: #f3edfb;
 
   --color-white: #ffffff;
   --color-slate-50: #f8fafc;

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Calendar, Clock, BookOpen } from 'lucide-react';
+import { Card, Badge } from '../core';
 
 const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -20,119 +21,64 @@ const ScheduleView = ({ schedule }) => {
   const todaySchedule = scheduleByDay[selectedDay] || [];
 
   return (
-    <div>
-      <h2 style={styles.sectionTitle}>
-        <Calendar size={24} style={{ color: 'var(--brand-primary)' }} />
-        Weekly Schedule
-      </h2>
-
+    <Card
+      title={
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <Calendar size={18} color="var(--nv-primary)" /> {dayNames[selectedDay]}
+        </span>
+      }
+      action={<Badge tone="purple">{todaySchedule.length}</Badge>}
+    >
       {/* Day Selector */}
-      <div style={styles.daySelector}>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 16, overflowX: 'auto', paddingBottom: 4 }}>
         {dayNames.map((name, idx) => (
           <button
             key={idx}
             onClick={() => setSelectedDay(idx)}
+            className={`nv-nav-item ${selectedDay === idx ? 'active' : ''}`}
             style={{
-              ...styles.dayBtn,
-              ...(selectedDay === idx ? styles.dayBtnActive : {}),
-              ...(activeDays.includes(idx) ? {} : styles.dayBtnEmpty)
+              width: 'auto', minWidth: 62, justifyContent: 'center', flex: 'none',
+              opacity: activeDays.includes(idx) || selectedDay === idx ? 1 : 0.45,
             }}
           >
-            <span style={styles.dayShort}>{name.slice(0, 3)}</span>
-            {activeDays.includes(idx) && (
-              <span style={styles.dayDot} />
-            )}
+            {name.slice(0, 3)}
           </button>
         ))}
       </div>
 
-      {/* Day Label */}
-      <h3 style={styles.dayLabel}>{dayNames[selectedDay]}</h3>
-
       {/* Schedule Items */}
       {todaySchedule.length === 0 ? (
-        <div style={styles.emptyDay}>
-          <Calendar size={40} style={{ color: '#cbd5e1' }} />
-          <p>No classes on {dayNames[selectedDay]}</p>
+        <div style={{ textAlign: 'center', padding: '2.5rem 1rem', color: 'var(--nv-text-faint)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+          <Calendar size={38} style={{ opacity: .4 }} />
+          <p style={{ margin: 0, fontWeight: 600 }}>No classes on {dayNames[selectedDay]}</p>
         </div>
       ) : (
-        <div style={styles.scheduleList}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {todaySchedule.map((item, idx) => (
-            <div key={item._id || idx} style={styles.scheduleCard} className="card">
-              <div style={styles.timeStrip}>
-                <Clock size={14} />
-                <span>{item.startTime || '--:--'} – {item.endTime || '--:--'}</span>
+            <div key={item._id || idx} className="nv-listrow" style={{ gap: 14 }}>
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 6, flex: 'none',
+                background: 'var(--nv-grad-brand)', color: '#fff', fontWeight: 700, fontSize: 12,
+                padding: '9px 12px', borderRadius: 10, whiteSpace: 'nowrap',
+              }}>
+                <Clock size={13} />
+                {item.startTime || '--:--'} – {item.endTime || '--:--'}
               </div>
-              <div style={styles.scheduleBody}>
-                <h4 style={styles.subjectName}>
-                  <BookOpen size={18} style={{ color: 'var(--brand-primary)' }} />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 700, color: 'var(--nv-text)' }}>
+                  <BookOpen size={15} color="var(--nv-primary)" />
                   {item.subjectId?.title || 'Unknown Subject'}
-                </h4>
-                <p style={styles.classroomName}>
-                  {item.classroomId?.name || 'Unknown Classroom'}
-                </p>
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--nv-text-faint)', fontWeight: 600, marginTop: 2 }}>
+                  {item.classroomId?.name || 'Unknown Classroom'}{item.room ? ` · ${item.room}` : ''}
+                </div>
               </div>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </Card>
   );
-};
-
-const styles = {
-  sectionTitle: {
-    fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)',
-    marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem'
-  },
-  daySelector: {
-    display: 'flex', gap: '0.5rem', marginBottom: '1.5rem',
-    overflowX: 'auto', paddingBottom: '0.5rem'
-  },
-  dayBtn: {
-    display: 'flex', flexDirection: 'column', alignItems: 'center',
-    gap: '0.25rem', padding: '0.75rem 1rem', borderRadius: 12,
-    background: 'white', border: '1px solid #e2e8f0', cursor: 'pointer',
-    fontWeight: 600, color: '#475569', transition: 'all 0.2s',
-    minWidth: 60, position: 'relative'
-  },
-  dayBtnActive: {
-    background: 'var(--brand-primary)', color: 'white',
-    borderColor: 'var(--brand-primary)',
-    boxShadow: '0 4px 12px rgba(124,58,237,0.3)'
-  },
-  dayBtnEmpty: { opacity: 0.5 },
-  dayShort: { fontSize: '0.85rem' },
-  dayDot: {
-    width: 6, height: 6, borderRadius: '50%',
-    background: 'currentColor', opacity: 0.6
-  },
-  dayLabel: {
-    fontSize: '1.1rem', fontWeight: 600, color: '#64748b',
-    marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '1px'
-  },
-  emptyDay: {
-    textAlign: 'center', padding: '3rem', color: '#94a3b8',
-    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.75rem'
-  },
-  scheduleList: { display: 'flex', flexDirection: 'column', gap: '1rem' },
-  scheduleCard: {
-    display: 'flex', gap: '1rem', alignItems: 'stretch',
-    padding: '0 !important', overflow: 'hidden'
-  },
-  timeStrip: {
-    display: 'flex', flexDirection: 'column', alignItems: 'center',
-    justifyContent: 'center', gap: '0.25rem', padding: '1rem',
-    background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
-    color: 'white', fontWeight: 700, fontSize: '0.85rem',
-    minWidth: 130, borderRadius: '16px 0 0 16px'
-  },
-  scheduleBody: { padding: '1.25rem', flex: 1 },
-  subjectName: {
-    fontSize: '1.1rem', fontWeight: 700, color: '#1e293b',
-    display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem'
-  },
-  classroomName: { fontSize: '0.9rem', color: '#64748b' }
 };
 
 export default ScheduleView;

@@ -781,7 +781,7 @@ const SchoolDashboard = () => {
                             </div>
                             <div className="overview-grid">
                                 {classOverview && classOverview.classes.map(c => (
-                                    <div key={c.classroomId} className="card glass class-card">
+                                    <div key={c.classroomId} className="card class-card">
                                         <div className="class-card-top">
                                             <h4>{c.name}</h4>
                                             <span className="student-count"><Users size={14} /> {c.studentCount}</span>
@@ -810,7 +810,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'tasks' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><ClipboardList size={20} /> {t('school.tasks.assign')}</h3>
                                     <form onSubmit={handleAssignTask} className="school-form">
                                         <div className="form-group">
@@ -828,7 +828,7 @@ const SchoolDashboard = () => {
                                         <button type="submit" className="btn-primary"><Send size={16} /> {t('school.tasks.send')}</button>
                                     </form>
                                 </div>
-                                <div className="card glass">
+                                <div className="card">
                                     <h3>{t('school.tasks.list')}</h3>
                                     <div className="list-container">
                                         <table className="school-table">
@@ -883,7 +883,7 @@ const SchoolDashboard = () => {
                             )}
 
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><UserX size={20} /> {t('school.subs.report')}</h3>
                                     <form onSubmit={handleReportAbsent} className="school-form">
                                         <div className="form-group">
@@ -911,7 +911,7 @@ const SchoolDashboard = () => {
                                     ))}
                                 </div>
 
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Clock size={20} /> {t('school.subs.uncovered')}</h3>
                                     {uncovered.length === 0 ? (
                                         <p className="subtext">{t('school.subs.allCovered')}</p>
@@ -953,7 +953,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'messages' && (
                         <div className="tab-pane fade-in">
                             <div className="messages-layout">
-                                <div className="card glass inbox-col">
+                                <div className="card inbox-col">
                                     <h3><MessageSquare size={20} /> {t('school.messages.inbox')}</h3>
                                     <input type="text" className="msg-search" placeholder={`🔍 ${t('common.search')}`} value={msgSearch} onChange={(e) => setMsgSearch(e.target.value)} />
                                     <div className="inbox-list">
@@ -969,7 +969,7 @@ const SchoolDashboard = () => {
                                         ))}
                                     </div>
                                 </div>
-                                <div className="card glass thread-col">
+                                <div className="card thread-col">
                                     {activeThread ? (
                                         <>
                                             <h3>{activeThread.parentName}</h3>
@@ -1020,7 +1020,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'announcements' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Megaphone size={20} /> {t('school.ann.create')}</h3>
                                     <form onSubmit={postAnnouncement} className="school-form">
                                         <div className="form-group">
@@ -1047,7 +1047,7 @@ const SchoolDashboard = () => {
                                         <button type="submit" className="btn-primary"><Send size={16} /> {t('school.ann.post')}</button>
                                     </form>
                                 </div>
-                                <div className="card glass">
+                                <div className="card">
                                     <h3>{t('school.ann.list')}</h3>
                                     {announcements.length === 0 ? <p className="subtext">{t('school.ann.none')}</p> : announcements.map(a => (
                                         <div key={a._id} className="ann-card">
@@ -1068,7 +1068,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'incidents' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><ShieldAlert size={20} /> {t('school.inc.log')}</h3>
                                     <form onSubmit={saveIncident} className="school-form">
                                         <div className="form-group">
@@ -1103,7 +1103,7 @@ const SchoolDashboard = () => {
                                         <button type="submit" className="btn-primary"><Send size={16} /> {t('school.inc.save')}</button>
                                     </form>
                                 </div>
-                                <div className="card glass">
+                                <div className="card">
                                     <h3>{t('school.inc.list')}</h3>
                                     <div className="list-container">
                                         <table className="school-table">
@@ -1130,7 +1130,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'calendar' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Calendar size={20} /> {t('school.cal.create')}</h3>
                                     <form onSubmit={createEvent} className="school-form">
                                         <div className="form-group"><label>{t('school.cal.title')}</label>
@@ -1156,7 +1156,7 @@ const SchoolDashboard = () => {
                                         <button type="submit" className="btn-primary"><Plus size={16} /> {t('school.cal.add')}</button>
                                     </form>
                                 </div>
-                                <div className="card glass">
+                                <div className="card">
                                     <h3>{t('school.cal.upcoming')}</h3>
                                     {calEvents.length === 0 ? <p className="subtext">{t('school.cal.none')}</p> : calEvents.map(ev => (
                                         <div key={ev._id} className="absent-row">
@@ -1172,7 +1172,7 @@ const SchoolDashboard = () => {
                     {/* ===== GROUP C #1 — HOMEWORK (admin overview) ===== */}
                     {activeTab === 'homework' && (
                         <div className="tab-pane fade-in">
-                            <div className="card glass">
+                            <div className="card">
                                 <h3><BookOpen size={20} /> {t('school.hw.list')}</h3>
                                 <div className="list-container">
                                     <table className="school-table">
@@ -1198,7 +1198,7 @@ const SchoolDashboard = () => {
                     {/* ===== GROUP B #1 — EXCEL IMPORT ===== */}
                     {activeTab === 'import' && (
                         <div className="tab-pane fade-in">
-                            <div className="card glass">
+                            <div className="card">
                                 <h3><UserPlus size={20} /> {t('school.imp.nav')}</h3>
                                 <p className="hint">{t('school.imp.hint')}</p>
                                 <div className="form-row" style={{ alignItems: 'center', marginBottom: '1rem' }}>
@@ -1250,7 +1250,7 @@ const SchoolDashboard = () => {
                                 </div>
                             )}
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><DollarSign size={20} /> {t('school.fees.createFee')}</h3>
                                     <form onSubmit={createFee} className="school-form">
                                         <div className="form-row">
@@ -1272,7 +1272,7 @@ const SchoolDashboard = () => {
                                         <button className="btn-primary" onClick={generateInvoices}>{t('school.fees.genBtn')}</button>
                                     </div>
                                 </div>
-                                <div className="card glass">
+                                <div className="card">
                                     <h3>{t('school.fees.invoices')}</h3>
                                     <div className="list-container" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
                                         <table className="school-table">
@@ -1298,7 +1298,7 @@ const SchoolDashboard = () => {
                     {/* ===== GROUP A #6 — LEAVE REQUESTS ===== */}
                     {activeTab === 'leave' && (
                         <div className="tab-pane fade-in">
-                            <div className="card glass">
+                            <div className="card">
                                 <h3><Calendar size={20} /> {t('school.leave.nav')}</h3>
                                 <div className="list-container">
                                     <table className="school-table">
@@ -1331,7 +1331,7 @@ const SchoolDashboard = () => {
                     {/* ===== PHASE 3 — GLOBAL SEARCH ===== */}
                     {activeTab === 'search' && (
                         <div className="tab-pane fade-in">
-                            <div className="card glass">
+                            <div className="card">
                                 <h3><Search size={20} /> {t('school.search.title')}</h3>
                                 <form onSubmit={handleSearch} className="search-bar">
                                     <input type="text" placeholder={t('school.search.placeholder')} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} autoFocus />
@@ -1363,7 +1363,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'calendar' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Calendar size={20} /> {t('school.cal.create')}</h3>
                                     <form onSubmit={createEvent} className="school-form">
                                         <div className="form-group"><label>{t('school.cal.title')}</label>
@@ -1388,7 +1388,7 @@ const SchoolDashboard = () => {
                                         <button type="submit" className="btn-primary"><Plus size={16} /> {t('school.cal.add')}</button>
                                     </form>
                                 </div>
-                                <div className="card glass">
+                                <div className="card">
                                     <h3>{t('school.cal.upcoming')}</h3>
                                     {calEvents.length === 0 ? <p className="subtext">{t('school.cal.none')}</p> : calEvents.map(ev => (
                                         <div key={ev._id} className="absent-row">
@@ -1404,7 +1404,7 @@ const SchoolDashboard = () => {
                     {/* ===== GROUP C #1 — HOMEWORK (admin overview) ===== */}
                     {activeTab === 'homework' && (
                         <div className="tab-pane fade-in">
-                            <div className="card glass">
+                            <div className="card">
                                 <h3><BookOpen size={20} /> {t('school.hw.list')}</h3>
                                 <table className="school-table">
                                     <thead><tr><th>{t('school.hw.title')}</th><th>{t('school.hw.class')}</th><th>{t('school.hw.subject')}</th><th>{t('school.hw.teacher')}</th><th>{t('school.hw.due')}</th></tr></thead>
@@ -1423,7 +1423,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'transport' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Bus size={20} /> Add Bus</h3>
                                     <form onSubmit={createBus} className="school-form">
                                         <div className="form-group">
@@ -1445,7 +1445,7 @@ const SchoolDashboard = () => {
                                     ))}
                                 </div>
 
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Radio size={20} /> Create Route</h3>
                                     <form onSubmit={createRoute} className="school-form">
                                         <div className="form-group">
@@ -1475,7 +1475,7 @@ const SchoolDashboard = () => {
                                 </div>
                             </div>
 
-                            <div className="card glass mt-4">
+                            <div className="card mt-4">
                                 <h3><Bus size={20} /> Routes</h3>
                                 {routes.length === 0 ? <p className="subtext">No routes yet.</p> : (
                                     <div className="list-container">
@@ -1505,7 +1505,7 @@ const SchoolDashboard = () => {
                                 )}
                             </div>
 
-                            <div className="card glass mt-4">
+                            <div className="card mt-4">
                                 <h3><UserPlus size={20} /> Add Student Stop</h3>
                                 <form onSubmit={addRouteStudent} className="school-form">
                                     <div className="form-row">
@@ -1536,7 +1536,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'settings' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Settings size={20} /> School Settings</h3>
                                     <form onSubmit={saveSettings} className="school-form">
                                         <div className="form-group">
@@ -1565,7 +1565,7 @@ const SchoolDashboard = () => {
                                         <button type="submit" className="btn-primary"><Send size={16} /> Save Settings</button>
                                     </form>
                                 </div>
-                                <div className="card glass">
+                                <div className="card">
                                     <h3>Current Profile</h3>
                                     {settings ? (
                                         <div className="school-form">
@@ -1589,7 +1589,7 @@ const SchoolDashboard = () => {
                     {/* ===== PHASE 3.5 — STAFF ===== */}
                     {activeTab === 'staff' && (
                         <div className="tab-pane fade-in">
-                            <div className="card glass">
+                            <div className="card">
                                 <h3><Briefcase size={20} /> {t('school.staffPane.title')}</h3>
                                 <table className="school-table">
                                     <thead><tr><th>{t('school.staffPane.name')}</th><th>{t('school.staffPane.role')}</th><th>{t('school.staffPane.phone')}</th><th>{t('school.staffPane.email')}</th></tr></thead>
@@ -1611,7 +1611,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'users' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><UserPlus size={20} /> Register User Account</h3>
                                     <form onSubmit={handleUserCreate} className="school-form">
                                         <div className="form-group">
@@ -1645,7 +1645,7 @@ const SchoolDashboard = () => {
                                     </form>
                                 </div>
 
-                                <div className="card glass">
+                                <div className="card">
                                     <h3>Registered Accounts</h3>
                                     <div className="list-container">
                                         <table className="school-table">
@@ -1676,7 +1676,7 @@ const SchoolDashboard = () => {
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
                                 <div className="column-left">
-                                    <div className="card glass mb-4">
+                                    <div className="card mb-4">
                                         <h3><Plus size={20} /> Academic Year Setup</h3>
                                         <form onSubmit={handleYearCreate} className="school-form inline-form">
                                             <input type="text" placeholder="Year (e.g. 2025-2026)" value={yearForm.name} onChange={(e) => setYearForm(prev => ({ ...prev, name: e.target.value }))} required />
@@ -1686,7 +1686,7 @@ const SchoolDashboard = () => {
                                         </form>
                                     </div>
 
-                                    <div className="card glass mb-4">
+                                    <div className="card mb-4">
                                         <h3><Plus size={20} /> Classroom Creation</h3>
                                         <form onSubmit={handleClassCreate} className="school-form">
                                             <div className="form-group">
@@ -1704,7 +1704,7 @@ const SchoolDashboard = () => {
                                         </form>
                                     </div>
 
-                                    <div className="card glass">
+                                    <div className="card">
                                         <h3><UserPlus size={20} /> Student Enrollment</h3>
                                         <form onSubmit={handleEnroll} className="school-form">
                                             <div className="form-group">
@@ -1724,7 +1724,7 @@ const SchoolDashboard = () => {
                                 </div>
 
                                 <div className="column-right">
-                                    <div className="card glass h-full">
+                                    <div className="card h-full">
                                         <h3>Active Classrooms</h3>
                                         <div className="classroom-list">
                                             {classrooms.map((c) => (
@@ -1745,7 +1745,7 @@ const SchoolDashboard = () => {
                     {activeTab === 'schedule' && (
                         <div className="tab-pane fade-in">
                             <div className="grid-split">
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Plus size={20} /> Subject Management</h3>
                                     <form onSubmit={handleSubjectCreate} className="school-form">
                                         <input type="text" placeholder="Subject Title (e.g. Physics)" value={subjectForm.title} onChange={(e) => setSubjectForm(prev => ({ ...prev, title: e.target.value }))} required />
@@ -1754,7 +1754,7 @@ const SchoolDashboard = () => {
                                     </form>
                                 </div>
 
-                                <div className="card glass">
+                                <div className="card">
                                     <h3><Clock size={20} /> Assign Schedule</h3>
                                     <form onSubmit={handleScheduleCreate} className="school-form">
                                         <div className="form-row">
@@ -1792,7 +1792,7 @@ const SchoolDashboard = () => {
                                 </div>
                             </div>
 
-                            <div className="card glass mt-4">
+                            <div className="card mt-4">
                                 <h3>Master Weekly Schedule</h3>
                                 <table className="school-table">
                                     <thead>
@@ -1822,7 +1822,7 @@ const SchoolDashboard = () => {
 
                     {activeTab === 'reports' && (
                         <div className="tab-pane fade-in">
-                            <div className="card glass">
+                            <div className="card">
                                 <h3>School-Wide Attendance Log</h3>
                                 <table className="school-table">
                                     <thead>
@@ -1872,34 +1872,34 @@ const SchoolDashboard = () => {
                             ) : (
                                 <>
                                     <div className="fs-cards">
-                                        <div className="card glass fs-card">
+                                        <div className="card fs-card">
                                             <div className="fs-val">{analytics.students}</div>
                                             <div className="fs-lbl">{t('school.analytics.students')}</div>
                                         </div>
-                                        <div className="card glass fs-card">
+                                        <div className="card fs-card">
                                             <div className="fs-val">{analytics.teachers}</div>
                                             <div className="fs-lbl">{t('school.analytics.teachers')}</div>
                                         </div>
-                                        <div className="card glass fs-card">
+                                        <div className="card fs-card">
                                             <div className="fs-val">{analytics.attendance.rate}%</div>
                                             <div className="fs-lbl">{t('school.analytics.attendanceRate')}</div>
                                         </div>
-                                        <div className="card glass fs-card">
+                                        <div className="card fs-card">
                                             <div className="fs-val">{analytics.exams.averageScore ?? '—'}</div>
                                             <div className="fs-lbl">{t('school.analytics.avgScore')}</div>
                                         </div>
-                                        <div className="card glass fs-card">
+                                        <div className="card fs-card">
                                             <div className="fs-val">{analytics.finance.collected}</div>
                                             <div className="fs-lbl">{t('school.analytics.collected')}</div>
                                         </div>
-                                        <div className="card glass fs-card">
+                                        <div className="card fs-card">
                                             <div className="fs-val">{analytics.finance.outstanding}</div>
                                             <div className="fs-lbl">{t('school.analytics.outstanding')}</div>
                                         </div>
                                     </div>
 
                                     <div className="grid-split" style={{ marginTop: '1.25rem' }}>
-                                        <div className="card glass">
+                                        <div className="card">
                                             <h3>{t('school.analytics.attendanceByClass')}</h3>
                                             {(!analyticsAtt || analyticsAtt.byClassroom.length === 0) ? (
                                                 <p className="subtext">{t('school.analytics.noData')}</p>
@@ -1917,7 +1917,7 @@ const SchoolDashboard = () => {
                                                 </div>
                                             )}
                                         </div>
-                                        <div className="card glass">
+                                        <div className="card">
                                             <h3>{t('school.analytics.finance')}</h3>
                                             <table className="school-table">
                                                 <tbody>
@@ -2058,7 +2058,7 @@ const SchoolDashboard = () => {
                 .nav-divider { height: 1px; background: var(--nv-border); margin: 0.75rem 0.4rem; }
 
                 .school-main { flex-grow: 1; padding: 2rem; max-width: 1280px; }
-                .grid-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 1.5rem; }
+                .grid-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 1.5rem; }
                 .card {
                     background: var(--nv-surface); border: 1px solid var(--nv-border);
                     border-radius: var(--nv-radius); padding: 1.5rem; box-shadow: var(--nv-shadow-sm);
@@ -2239,6 +2239,32 @@ const SchoolDashboard = () => {
                 .cert-line { border-top: 1.5px solid var(--nv-border-3); padding-top: 0.3rem; min-width: 120px; font-weight: 600; color: var(--nv-text); font-size: 0.85rem; }
                 .cert-cap { font-size: 0.72rem; color: var(--nv-text-faint); }
 
+                /* ============ Responsive (tablet / mobile) ============ */
+                @media (max-width: 1023px) {
+                    /* Sidebar becomes a horizontal chip strip under the header */
+                    .school-layout { flex-direction: column; }
+                    .school-sidebar {
+                        width: 100%; height: auto; position: static;
+                        padding: 0.6rem 0.8rem; border-inline-end: none;
+                        border-bottom: 1px solid var(--nv-border-2);
+                        overflow-x: auto;
+                    }
+                    .nav-menu { flex-direction: row; gap: 0.35rem; width: max-content; }
+                    .nav-item { flex: none; width: auto; white-space: nowrap; min-height: 44px; }
+                    .nav-divider { width: 1px; height: auto; margin: 0.3rem 0.2rem; align-self: stretch; }
+                    .school-main { padding: 1rem; max-width: none; }
+                    .messages-layout { grid-template-columns: 1fr; height: auto; }
+                    .inbox-col { max-height: 40vh; }
+                }
+                @media (max-width: 600px) {
+                    .header-content { flex-wrap: wrap; gap: 0.5rem; }
+                    .user-area { flex-wrap: wrap; }
+                    .overview-grid { grid-template-columns: 1fr; }
+                    .form-row { flex-direction: column; }
+                    .form-row select, .form-row input { width: 100%; }
+                    .school-form input, .school-form select, .school-form textarea,
+                    .btn-primary, .nav-item { min-height: 44px; }
+                }
             `}</style>
         </div>
     );

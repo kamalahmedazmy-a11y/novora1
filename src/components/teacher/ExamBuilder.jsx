@@ -136,7 +136,7 @@ const ExamBuilder = ({ classrooms, schedule, token, onCreated }) => {
   return (
     <div style={styles.container}>
       <h2 style={styles.sectionTitle}>
-        <FileText size={24} style={{ color: 'var(--brand-primary)' }} />
+        <FileText size={22} style={{ color: 'var(--nv-primary)' }} />
         Exam Builder
       </h2>
 
@@ -154,7 +154,7 @@ const ExamBuilder = ({ classrooms, schedule, token, onCreated }) => {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="card" style={styles.form}>
+      <form onSubmit={handleSubmit} className="nv-card" style={styles.form}>
         <div style={styles.metaRow}>
           <div style={styles.formGroup}>
             <label style={styles.label}>Classroom</label>
@@ -305,64 +305,67 @@ const ExamBuilder = ({ classrooms, schedule, token, onCreated }) => {
   );
 };
 
+/* Token-based styles — matches the reference "exam builder" card:
+   white card, question blocks with numbered chips, dashed "add" button. */
 const styles = {
-  container: { maxWidth: '800px', margin: '0 auto' },
+  container: { maxWidth: 800, margin: '0 auto', width: '100%' },
   sectionTitle: {
-    fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)',
-    marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem'
+    fontSize: 22, fontWeight: 800, color: 'var(--nv-text)', letterSpacing: '-0.01em',
+    marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.6rem'
   },
-  form: { padding: '2rem' },
-  metaRow: { display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' },
-  formGroup: { flex: 1, minWidth: '200px', display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1rem' },
-  label: { fontSize: '0.9rem', fontWeight: 600, color: '#475569' },
+  form: { padding: 'clamp(16px, 3vw, 26px)' },
+  metaRow: { display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.25rem' },
+  formGroup: { flex: 1, minWidth: 200, display: 'flex', flexDirection: 'column', gap: '0.4rem', marginBottom: '1rem' },
+  label: { fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--nv-text-soft)' },
   select: {
-    padding: '0.75rem', borderRadius: '8px', border: '1px solid #e2e8f0',
-    background: 'white', fontSize: '0.95rem', outline: 'none'
+    padding: '11px 13px', borderRadius: 11, border: '1px solid var(--nv-border-3)',
+    background: 'var(--nv-surface-2)', fontSize: 14, outline: 'none', fontFamily: 'inherit', color: 'var(--nv-text)', minHeight: 44
   },
   input: {
-    padding: '0.75rem', borderRadius: '8px', border: '1px solid #e2e8f0',
-    fontSize: '0.95rem', outline: 'none'
+    padding: '11px 13px', borderRadius: 11, border: '1px solid var(--nv-border-3)',
+    background: 'var(--nv-surface-2)', fontSize: 14, outline: 'none', fontFamily: 'inherit', color: 'var(--nv-text)', minHeight: 44
   },
-  hr: { border: 'none', borderBottom: '1px solid #f1f5f9', margin: '2rem 0' },
-  subtitle: { fontSize: '1.2rem', fontWeight: 700, marginBottom: '1rem', color: '#1e293b' },
+  hr: { border: 'none', borderBottom: '1px solid var(--nv-border)', margin: '1.5rem 0' },
+  subtitle: { fontSize: 15, fontWeight: 800, marginBottom: '1rem', color: 'var(--nv-text)' },
   questionBlock: {
-    background: '#f8fafc', padding: '1.5rem', borderRadius: '12px',
-    border: '1px solid #e2e8f0', marginBottom: '1.5rem'
+    background: 'var(--nv-frame)', padding: '1.25rem', borderRadius: 14,
+    border: '1px solid var(--nv-border)', marginBottom: '1.25rem'
   },
   qbHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' },
-  qNum: { fontSize: '1rem', fontWeight: 700, color: '#475569' },
+  qNum: { fontSize: 13.5, fontWeight: 700, color: 'var(--nv-text-2)' },
   btnRemove: {
-    background: '#fef2f2', color: '#ef4444', border: 'none',
-    padding: '0.5rem', borderRadius: '8px', display: 'flex', cursor: 'pointer'
+    background: '#fbe9e9', color: '#dc2626', border: 'none',
+    padding: '0.6rem', borderRadius: 9, display: 'flex', cursor: 'pointer', minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center'
   },
-  optionsGrid: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1rem' },
+  optionsGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' },
   optionRow: { display: 'flex', alignItems: 'center', gap: '0.5rem' },
-  optionLabel: { fontWeight: 700, color: '#94a3b8' },
-  correctSelectRow: { display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '1rem' },
+  optionLabel: { fontWeight: 700, color: 'var(--nv-text-faint)', width: 16 },
+  correctSelectRow: { display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.75rem', flexWrap: 'wrap' },
   selectCorrect: {
-    padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #e2e8f0',
-    background: 'white', fontWeight: 600, color: '#7c3aed'
+    padding: '9px 14px', borderRadius: 11, border: '1px solid var(--nv-border-3)',
+    background: '#fff', fontWeight: 700, color: 'var(--nv-primary)', fontFamily: 'inherit', minHeight: 44
   },
-  btnRow: { display: 'flex', justifyContent: 'space-between', gap: '1rem', marginTop: '2rem' },
+  btnRow: { display: 'flex', justifyContent: 'space-between', gap: '1rem', marginTop: '1.5rem', flexWrap: 'wrap' },
   btnAdd: {
-    display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.25rem',
-    borderRadius: '12px', background: '#f5f3ff', color: '#7c3aed',
-    fontWeight: 600, cursor: 'pointer'
+    display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '11px 18px',
+    borderRadius: 11, background: 'transparent', border: '1.5px dashed #cbbce4',
+    color: 'var(--nv-text-soft)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', minHeight: 44
   },
   btnSubmit: {
-    display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem',
-    borderRadius: '12px', background: 'var(--brand-primary)', color: 'white',
-    fontWeight: 600, cursor: 'pointer', boxShadow: '0 4px 12px rgba(124,58,237,0.3)'
+    display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '11px 22px',
+    borderRadius: 11, background: 'var(--nv-primary)', color: '#fff', border: 'none',
+    fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', minHeight: 44,
+    boxShadow: 'var(--nv-shadow-pop)'
   },
   errorBox: {
-    display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem',
-    background: '#fef2f2', border: '1px solid #fee2e2', borderRadius: '12px',
-    color: '#ef4444', marginBottom: '1.5rem'
+    display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.9rem 1rem',
+    background: '#fbe9e9', border: '1px solid #f4caca', borderRadius: 12,
+    color: '#dc2626', marginBottom: '1.25rem', fontWeight: 600, fontSize: 13.5
   },
   successBox: {
-    display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem',
-    background: '#ecfdf5', border: '1px solid #d1fae5', borderRadius: '12px',
-    color: '#10b981', marginBottom: '1.5rem'
+    display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.9rem 1rem',
+    background: 'var(--nv-cream)', border: '1px solid #f0ecae', borderRadius: 12,
+    color: '#7a6c14', marginBottom: '1.25rem', fontWeight: 600, fontSize: 13.5
   }
 };
 

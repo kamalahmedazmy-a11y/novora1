@@ -9,8 +9,7 @@ import 'leaflet/dist/leaflet.css';
 import { io } from 'socket.io-client';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
-import LanguageToggle from '../../components/common/LanguageToggle';
-import NotificationBell from '../../components/common/NotificationBell';
+import { DashboardShell, PageTitle, StatGrid, StatCard, Card, Badge } from '../../components/core';
 
 // Authenticated download: /api/files/:id/download is behind JWT; a plain <a href>
 // won't send the token, so fetch with the header and trigger a blob download.
@@ -251,8 +250,8 @@ const ParentDashboard = () => {
   if (loading) {
     return (
       <div style={styles.loadingContainer}>
-        <div style={styles.spinner} />
-        <p style={{ color: '#64748b', marginTop: '1rem' }}>{t('parent.loading')}</p>
+        <div className="nv-spinner" />
+        <p style={{ color: 'var(--nv-text-soft)', marginTop: '1rem', fontWeight: 600 }}>{t('parent.loading')}</p>
       </div>
     );
   }
@@ -263,25 +262,19 @@ const ParentDashboard = () => {
   const attendanceRate = totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 100;
 
   return (
-    <div style={styles.container}>
-      {/* Header */}
-      <header style={styles.header} className="glass">
-        <div className="container" style={styles.headerContent}>
-          <div style={styles.logoArea}>
-            <img src="/novora-logo.png" alt="Novora" style={{ height: 26, width: 'auto', display: 'block' }} />
-            <span style={styles.roleBadge}>{t('parent.role')}</span>
-          </div>
-          <div style={styles.userArea}>
-            <LanguageToggle />
-            <NotificationBell />
-            <div style={styles.userAvatar}><User size={20} /></div>
-            <span style={styles.userName}>{user?.name}</span>
-            <button onClick={handleLogout} style={styles.btnLogout} title={t('common.logout')}><LogOut size={20} /></button>
-          </div>
+    <DashboardShell
+      nav={children.map(child => ({ id: child._id, label: child.name, icon: <User size={18} /> }))}
+      active={selectedChild?._id}
+      onNavigate={fetchChildDetails}
+      roleLabel={t('parent.role')}
+      userName={user?.name}
+      onLogout={handleLogout}
+      sidebarFoot={
+        <div style={{ fontSize: 12, color: 'var(--nv-text-soft)', lineHeight: 1.45, fontWeight: 600 }}>
+          {t('parent.yourChildren')}: <b style={{ color: 'var(--nv-primary)' }}>{children.length}</b>
         </div>
-      </header>
-
-      <main className="container" style={styles.main}>
+      }
+    >
         {error ? (
           <div style={styles.errorBox}>
             <AlertCircle size={20} />
@@ -289,72 +282,50 @@ const ParentDashboard = () => {
           </div>
         ) : children.length === 0 ? (
           <div style={styles.emptyState}>
-            <Users size={48} style={{ color: '#cbd5e1' }} />
+            <Users size={48} style={{ color: 'var(--nv-text-disabled)' }} />
             <p>{t('parent.noChildren')}</p>
           </div>
         ) : (
-          <div style={styles.dashboardGrid}>
-            {/* Sidebar with children selector */}
-            <div style={styles.sidebar}>
-              <h3 style={styles.sidebarTitle}>{t('parent.yourChildren')}</h3>
-              <div style={styles.childrenList}>
-                {children.map(child => (
-                  <button
-                    key={child._id}
-                    onClick={() => fetchChildDetails(child._id)}
-                    style={{
-                      ...styles.childBtn,
-                      ...(selectedChild?._id === child._id ? styles.childBtnActive : {})
-                    }}
-                  >
-                    <div style={{
-                      ...styles.avatarSmall,
-                      background: selectedChild?._id === child._id ? 'white' : 'var(--color-bg-purple)'
-                    }}><User size={16} /></div>
-                    <span style={styles.childName}>{child.name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Main Area showing selected child stats & reports */}
             <div style={styles.detailsArea}>
-              <div style={styles.welcomeCard} className="card">
-                <h2>{t('parent.trackingFor')} <span className="text-gradient">{selectedChild?.name}</span></h2>
-                {classroom ? (
-                  <p style={{ color: '#64748b', marginTop: '0.25rem' }}>
-                    {t('parent.enrolledIn')} <strong>{classroom.name}</strong>
-                  </p>
-                ) : (
-                  <p style={{ color: '#94a3b8', marginTop: '0.25rem' }}>{t('parent.noEnrollment')}</p>
-                )}
-                <button onClick={() => viewReportCard(selectedChild._id)} style={styles.reportCardBtn}>
-                  <FileText size={16} /> {t('parent.viewReportCard')}
-                </button>
-              </div>
+              <PageTitle
+                title={<>{t('parent.trackingFor')} <span style={{ color: 'var(--nv-primary)' }}>{selectedChild?.name}</span></>}
+                sub={classroom ? `${t('parent.enrolledIn')} ${classroom.name}` : t('parent.noEnrollment')}
+                action={
+                  <button onClick={() => viewReportCard(selectedChild._id)} className="nv-btn nv-btn--primary">
+                    <FileText size={16} /> {t('parent.viewReportCard')}
+                  </button>
+                }
+              />
 
               {/* Stats Overview */}
-              <div style={styles.statsRow}>
-                <div style={styles.statCard} className="card">
-                  <div style={styles.statIcon}><BarChart2 size={24} /></div>
-                  <div>
-                    <span style={styles.statLabel}>{t('parent.completedChapters')}</span>
-                    <span style={styles.statValue}>{progress.length}</span>
-                  </div>
-                </div>
-
-                <div style={styles.statCard} className="card">
-                  <div style={{ ...styles.statIcon, color: '#10b981', background: '#ecfdf5' }}><Calendar size={24} /></div>
-                  <div>
-                    <span style={styles.statLabel}>{t('parent.attendanceRate')}</span>
-                    <span style={styles.statValue}>{attendanceRate}%</span>
-                  </div>
-                </div>
-              </div>
+              <StatGrid>
+                <StatCard
+                  icon={<BarChart2 size={17} color="var(--nv-primary)" />}
+                  value={progress.length}
+                  label={t('parent.completedChapters')}
+                />
+                <StatCard
+                  icon={<Calendar size={17} color="var(--nv-primary)" />}
+                  value={attendanceRate}
+                  suffix="%"
+                  label={t('parent.attendanceRate')}
+                />
+                <StatCard
+                  icon={<FileText size={17} color="var(--nv-primary)" />}
+                  value={invoices.filter(i => i.status !== 'paid').length}
+                  label={t('parent.feesInvoices')}
+                />
+                <StatCard
+                  variant="gradient"
+                  icon={<Bus size={17} color="#fff" />}
+                  value={busLive ? '● LIVE' : '—'}
+                  label={t('parent.bus.liveTitle')}
+                />
+              </StatGrid>
 
               <div style={styles.reportRow}>
                 {/* Chapters Progress */}
-                <div style={{ ...styles.reportCard, flex: 1.5 }} className="card">
+                <div style={{ ...styles.reportCard, flex: 1.5 }} className="nv-card">
                   <h3 style={styles.cardTitle}>
                     <BookOpen size={20} style={{ color: 'var(--brand-primary)' }} />
                     {t('parent.chapterProgression')}
@@ -377,7 +348,7 @@ const ParentDashboard = () => {
                 </div>
 
                 {/* Attendance Log */}
-                <div style={{ ...styles.reportCard, flex: 1 }} className="card">
+                <div style={{ ...styles.reportCard, flex: 1 }} className="nv-card">
                   <h3 style={styles.cardTitle}>
                     <Clock size={20} style={{ color: '#10b981' }} />
                     {t('parent.recentAttendance')}
@@ -404,7 +375,7 @@ const ParentDashboard = () => {
               </div>
 
               {/* Fees & invoices */}
-              <div style={styles.reportCard} className="card">
+              <div style={styles.reportCard} className="nv-card">
                 <h3 style={styles.cardTitle}>
                   <BarChart2 size={20} style={{ color: 'var(--brand-primary)' }} />
                   {t('parent.feesInvoices')}
@@ -431,7 +402,7 @@ const ParentDashboard = () => {
               </div>
 
               {/* Live bus location */}
-              <div style={styles.reportCard} className="card">
+              <div style={styles.reportCard} className="nv-card">
                 <h3 style={styles.cardTitle}>
                   <Bus size={20} style={{ color: 'var(--brand-primary)' }} />
                   {t('parent.bus.liveTitle')}
@@ -454,7 +425,7 @@ const ParentDashboard = () => {
               </div>
 
               {/* School Bus */}
-              <div style={styles.reportCard} className="card">
+              <div style={styles.reportCard} className="nv-card">
                 <h3 style={styles.cardTitle}>
                   <Calendar size={20} style={{ color: 'var(--brand-primary)' }} />
                   {t('parent.bus.title')}
@@ -472,7 +443,7 @@ const ParentDashboard = () => {
               </div>
 
               {/* Messages with school */}
-              <div style={styles.reportCard} className="card">
+              <div style={styles.reportCard} className="nv-card">
                 <h3 style={styles.cardTitle}>
                   <Mail size={20} style={{ color: 'var(--brand-primary)' }} />
                   {t('parent.messages')}
@@ -522,9 +493,7 @@ const ParentDashboard = () => {
                 </div>
               </div>
             </div>
-          </div>
         )}
-      </main>
 
       {reportCard && (
         <div style={styles.modalBackdrop} onClick={() => setReportCard(null)}>
@@ -559,123 +528,51 @@ const ParentDashboard = () => {
         }
         .leaflet-container { font-family: inherit; }
       `}</style>
-    </div>
+    </DashboardShell>
   );
 };
 
+/* Token-based styles (reference anatomy: cards 16px, list rows, pills). */
 const styles = {
-  container: { paddingBottom: '4rem' },
   loadingContainer: {
     display: 'flex', flexDirection: 'column', alignItems: 'center',
-    justifyContent: 'center', minHeight: '100vh'
+    justifyContent: 'center', minHeight: '100vh', background: 'var(--nv-frame)'
   },
-  spinner: {
-    width: 40, height: 40, border: '4px solid #e2e8f0',
-    borderTopColor: '#7c3aed', borderRadius: '50%',
-    animation: 'spin 0.8s linear infinite'
-  },
-  header: {
-    padding: '1rem 0', marginBottom: '2rem', position: 'sticky',
-    top: 0, zIndex: 100
-  },
-  headerContent: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-  },
-  logoArea: { display: 'flex', alignItems: 'center', gap: '0.75rem' },
-  logoIcon: {
-    width: 40, height: 40, background: 'var(--brand-primary)',
-    color: 'white', borderRadius: 12, display: 'flex',
-    alignItems: 'center', justifyContent: 'center',
-    transform: 'rotate(-5deg)', boxShadow: 'var(--shadow-glow)'
-  },
-  logoText: { fontSize: '1.5rem', fontWeight: 800, letterSpacing: '-0.5px' },
-  roleBadge: {
-    fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase',
-    letterSpacing: '1px', padding: '0.25rem 0.75rem',
-    background: 'linear-gradient(135deg, #7c3aed, #a855f7)',
-    color: 'white', borderRadius: 99
-  },
-  userArea: {
-    display: 'flex', alignItems: 'center', gap: '0.75rem',
-    background: 'rgba(255,255,255,0.8)', padding: '0.5rem 1rem',
-    borderRadius: 99, border: '1px solid white',
-    boxShadow: 'var(--shadow-sm)', backdropFilter: 'blur(8px)'
-  },
-  userAvatar: {
-    width: 32, height: 32, background: 'var(--color-bg-purple)',
-    color: 'var(--brand-primary)', borderRadius: '50%',
-    display: 'flex', alignItems: 'center', justifyContent: 'center'
-  },
-  userName: { fontWeight: 600, color: 'var(--text-primary)' },
-  btnLogout: {
-    background: 'none', border: 'none', color: '#94a3b8',
-    cursor: 'pointer', padding: '0.25rem', borderRadius: '50%', display: 'flex'
-  },
-  main: { paddingBottom: '2rem' },
-  dashboardGrid: { display: 'flex', gap: '2rem', flexWrap: 'wrap' },
-  sidebar: { flex: '0 0 250px', minWidth: '220px' },
-  sidebarTitle: { fontSize: '1.1rem', fontWeight: 700, color: '#475569', marginBottom: '1rem', textTransform: 'uppercase', letterSpacing: '0.5px' },
-  childrenList: { display: 'flex', flexDirection: 'column', gap: '0.75rem' },
-  childBtn: {
-    display: 'flex', alignItems: 'center', gap: '0.75rem',
-    padding: '0.75rem 1rem', borderRadius: '12px', background: 'white',
-    border: '1px solid #e2e8f0', cursor: 'pointer', width: '100%',
-    textAlign: 'left', transition: 'all 0.2s'
-  },
-  childBtnActive: {
-    borderColor: '#7c3aed', background: 'var(--brand-primary)',
-    color: 'white', boxShadow: '0 4px 12px rgba(124,58,237,0.3)'
-  },
-  avatarSmall: {
-    width: 28, height: 28, borderRadius: '50%', color: 'var(--brand-primary)',
-    display: 'flex', alignItems: 'center', justifySelf: 'center', justifyContent: 'center'
-  },
-  childName: { fontWeight: 600, fontSize: '0.95rem' },
-  detailsArea: { flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '1.5rem' },
-  welcomeCard: { padding: '1.5rem' },
-  statsRow: { display: 'flex', gap: '1.5rem', flexWrap: 'wrap' },
-  statCard: { flex: 1, minWidth: '220px', display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem' },
-  statIcon: {
-    width: 48, height: 48, borderRadius: '12px', background: 'var(--color-bg-purple)',
-    color: 'var(--brand-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center'
-  },
-  statLabel: { display: 'block', fontSize: '0.8rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' },
-  statValue: { display: 'block', fontSize: '1.75rem', fontWeight: 800, color: '#1e293b' },
-  reportRow: { display: 'flex', gap: '1.5rem', flexWrap: 'wrap' },
-  reportCard: { minWidth: '300px' },
-  cardTitle: { fontSize: '1.15rem', fontWeight: 700, color: '#1e293b', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.5rem' },
-  liveTag: { display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginInlineStart: 'auto', fontSize: '0.72rem', fontWeight: 700, color: '#047857', background: '#ecfdf5', padding: '0.2rem 0.6rem', borderRadius: 99 },
-  liveDot: { width: 8, height: 8, borderRadius: '50%', background: '#10b981', animation: 'livePulse 1.4s infinite' },
-  historyList: { display: 'flex', flexDirection: 'column', gap: '0.75rem' },
+  detailsArea: { display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 0 },
+  reportRow: { display: 'flex', gap: '1.25rem', flexWrap: 'wrap' },
+  reportCard: { minWidth: 280, padding: 18 },
+  cardTitle: { fontSize: 14, fontWeight: 700, color: 'var(--nv-text)', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' },
+  liveTag: { display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginInlineStart: 'auto', fontSize: 11, fontWeight: 700, color: '#16a34a', background: '#e7f6ed', padding: '3px 9px', borderRadius: 999 },
+  liveDot: { width: 8, height: 8, borderRadius: '50%', background: '#16a34a', animation: 'livePulse 1.4s infinite' },
+  historyList: { display: 'flex', flexDirection: 'column', gap: '0.5rem' },
   historyItem: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-    padding: '0.75rem', background: '#f8fafc', borderRadius: '8px', border: '1px solid #f1f5f9'
+    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10,
+    padding: '9px 11px', background: 'var(--nv-frame)', borderRadius: 11, border: '1px solid #f3effa'
   },
-  historyMeta: { display: 'flex', flexDirection: 'column', gap: '0.15rem' },
-  xpBadge: { fontSize: '0.85rem', fontWeight: 700, color: '#7c3aed' },
-  statusBadge: { padding: '0.25rem 0.5rem', borderRadius: 99, fontSize: '0.75rem', fontWeight: 700, textTransform: 'capitalize' },
-  emptyText: { color: '#94a3b8', fontSize: '0.95rem', textAlign: 'center', padding: '2rem 0' },
-  reportCardBtn: { display: 'inline-flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.75rem', padding: '0.5rem 1rem', background: 'var(--brand-primary)', color: '#fff', border: 'none', borderRadius: '9px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' },
-  payBtn: { padding: '0.4rem 0.9rem', background: 'var(--brand-primary)', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' },
-  contactBtn: { display: 'block', width: '100%', textAlign: 'left', padding: '0.5rem 0.6rem', marginBottom: '0.35rem', background: '#f6f3fb', border: '1px solid #efeaf7', borderRadius: '9px', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' },
-  contactBtnActive: { background: '#f3edfb', borderColor: '#d8cfe6' },
-  threadBox: { display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '220px', overflowY: 'auto', padding: '0.5rem', background: '#faf8fe', borderRadius: '10px' },
-  bubble: { maxWidth: '80%', padding: '0.45rem 0.7rem', borderRadius: '11px', fontSize: '0.88rem' },
-  bubbleMine: { alignSelf: 'flex-end', background: 'var(--brand-primary)', color: '#fff' },
-  bubbleTheirs: { alignSelf: 'flex-start', background: '#ece6f4', color: '#2a1f38' },
-  msgInput: { flex: 1, padding: '0.5rem 0.7rem', background: '#f6f3fb', border: '1px solid #efeaf7', borderRadius: '8px', outline: 'none', fontFamily: 'inherit' },
-  modalBackdrop: { position: 'fixed', inset: 0, background: 'rgba(42,31,56,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3000 },
-  modalCard: { width: '100%', maxWidth: '460px', background: '#fff', borderRadius: '18px', padding: '1.5rem', boxShadow: '0 24px 60px -24px rgba(80,40,120,.4)', maxHeight: '85vh', overflowY: 'auto' },
+  historyMeta: { display: 'flex', flexDirection: 'column', gap: '0.15rem', minWidth: 0 },
+  xpBadge: { fontSize: 12, fontWeight: 700, color: 'var(--nv-primary)', background: 'var(--nv-surface-3)', padding: '4px 10px', borderRadius: 999 },
+  statusBadge: { padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, textTransform: 'capitalize' },
+  emptyText: { color: 'var(--nv-text-faint)', fontSize: 13.5, fontWeight: 600, textAlign: 'center', padding: '1.5rem 0' },
+  payBtn: { padding: '9px 16px', minHeight: 40, background: 'var(--nv-primary)', color: '#fff', border: 'none', borderRadius: 11, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13 },
+  contactBtn: { display: 'block', width: '100%', textAlign: 'start', padding: '9px 11px', minHeight: 44, marginBottom: '0.35rem', background: 'var(--nv-surface-2)', border: '1px solid var(--nv-border-3)', borderRadius: 11, cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, color: 'var(--nv-text-2)' },
+  contactBtnActive: { background: 'var(--nv-surface-3)', borderColor: 'var(--nv-light)' },
+  threadBox: { display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: 220, overflowY: 'auto', padding: '0.5rem', background: 'var(--nv-frame)', borderRadius: 11 },
+  bubble: { maxWidth: '80%', padding: '8px 12px', borderRadius: 12, fontSize: 13.5, fontWeight: 500 },
+  bubbleMine: { alignSelf: 'flex-end', background: 'var(--nv-primary)', color: '#fff' },
+  bubbleTheirs: { alignSelf: 'flex-start', background: 'var(--nv-surface-3)', color: 'var(--nv-text)' },
+  msgInput: { flex: 1, padding: '10px 13px', minHeight: 44, background: 'var(--nv-surface-2)', border: '1px solid var(--nv-border-3)', borderRadius: 11, outline: 'none', fontFamily: 'inherit', color: 'var(--nv-text)' },
+  modalBackdrop: { position: 'fixed', inset: 0, background: 'rgba(42,31,56,0.45)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 3000, padding: '1rem' },
+  modalCard: { width: '100%', maxWidth: 460, background: '#fff', borderRadius: 18, padding: '1.5rem', boxShadow: 'var(--nv-shadow-frame)', maxHeight: '85vh', overflowY: 'auto' },
   rcStats: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '0.75rem', margin: '1rem 0', textAlign: 'center' },
-  rcStat: { background: 'var(--color-bg-purple, #f6f3fb)', borderRadius: '12px', padding: '0.9rem', fontSize: '0.8rem', color: '#64748b' },
+  rcStat: { background: 'var(--nv-lavender)', borderRadius: 12, padding: '0.9rem', fontSize: 12, color: 'var(--nv-text-muted)', fontWeight: 600 },
   errorBox: {
     display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '1rem',
-    background: '#fef2f2', border: '1px solid #fee2e2', borderRadius: '12px',
-    color: '#ef4444', marginBottom: '1.5rem'
+    background: '#fbe9e9', border: '1px solid #f4caca', borderRadius: 12,
+    color: '#dc2626', fontWeight: 600
   },
   emptyState: {
-    textAlign: 'center', padding: '3rem 1rem', color: '#94a3b8',
-    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem'
+    textAlign: 'center', padding: '3rem 1rem', color: 'var(--nv-text-faint)',
+    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', fontWeight: 600
   }
 };
 

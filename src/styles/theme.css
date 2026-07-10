@@ -266,3 +266,382 @@ button { font-family: inherit; cursor: pointer; }
   to { opacity: 1; transform: none; }
 }
 .nv-fade-in { animation: nvFadeIn .35s ease both; }
+
+/* ============================================================
+   Dashboard shell — sidebar + topbar layout from the approved
+   "Novora Dashboards" reference. One shell for every Core role
+   (teacher / student / admin / staff). Novora Kids does NOT use
+   any of these classes.
+   ============================================================ */
+
+.nv-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--nv-frame);
+}
+
+/* ---- Sidebar (reference: 236px, white, logo top, active = solid purple) */
+.nv-sidebar {
+  flex: none;
+  width: 236px;
+  background: var(--nv-surface);
+  border-inline-end: 1px solid var(--nv-border);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  z-index: 120;
+}
+.nv-sidebar__logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 22px;
+}
+.nv-sidebar__logo img { height: 22px; width: auto; display: block; }
+
+.nv-nav { display: flex; flex-direction: column; gap: 4px; }
+
+.nv-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  border-radius: var(--nv-r-md);
+  color: var(--nv-text-muted);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  text-align: start;
+  transition: background .15s ease, color .15s ease;
+}
+.nv-nav-item:hover { background: #f5f1fb; color: var(--nv-text); }
+.nv-nav-item.active {
+  background: var(--nv-primary);
+  color: #fff;
+  box-shadow: var(--nv-shadow-nav);
+}
+.nv-nav-item svg { flex: none; }
+
+/* Sidebar bottom promo/help card (reference gradient card) */
+.nv-sidebar__foot {
+  margin-top: auto;
+  padding: 14px;
+  border-radius: var(--nv-r-lg);
+  background: linear-gradient(150deg, #f3edfb, #faf0e6);
+}
+
+/* ---- Main column ---- */
+.nv-maincol {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Topbar (search / role pill / bell / avatar) ---- */
+.nv-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px clamp(16px, 3vw, 26px);
+  border-bottom: 1px solid var(--nv-border);
+  background: var(--nv-surface);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.nv-topbar__end { display: flex; align-items: center; gap: 10px; flex: none; }
+
+.nv-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  max-width: 340px;
+  min-width: 0;
+  background: var(--nv-surface-2);
+  border: 1px solid var(--nv-border-3);
+  border-radius: var(--nv-r-md);
+  padding: 9px 13px;
+}
+.nv-search input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--nv-text);
+}
+.nv-search input::placeholder { color: var(--nv-text-faint); }
+
+.nv-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--nv-r-pill);
+  background: var(--nv-surface-3);
+  color: var(--nv-primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nv-iconbtn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: var(--nv-r-md);
+  background: var(--nv-surface-2);
+  color: var(--nv-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+  transition: background .15s ease;
+}
+.nv-iconbtn:hover { background: #efe9f8; }
+.nv-iconbtn .nv-dot {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--nv-light);
+  border: 2px solid var(--nv-surface-2);
+}
+
+.nv-avatar-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--nv-grad-brand-2);
+  color: #fff;
+  font-weight: 700;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+/* Burger — hidden on desktop, shown on tablet/mobile */
+.nv-burger { display: none; }
+
+/* ---- Page content ---- */
+.nv-content {
+  flex: 1;
+  padding: clamp(16px, 3vw, 26px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+.nv-page-title { font-size: 22px; font-weight: 800; letter-spacing: -0.01em; color: var(--nv-text); margin: 0; }
+.nv-page-sub { font-size: 13px; color: var(--nv-text-soft); font-weight: 500; margin: 2px 0 0; }
+
+/* ============================================================
+   Stat cards — 4 → 2 → 1 responsive grid
+   ============================================================ */
+.nv-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+}
+.nv-stat__row { display: flex; align-items: flex-start; justify-content: space-between; }
+.nv-stat__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--nv-primary);
+  background: #fff;
+  padding: 5px 10px;
+  border-radius: var(--nv-r-pill);
+}
+.nv-stat__delta--up { color: var(--nv-success); background: var(--nv-success-bg); }
+.nv-stat__delta--down { color: #b3403a; background: #fbe9e9; }
+.nv-stat__value span { font-size: 16px; color: #8a7ba3; font-weight: 700; }
+.nv-stat--gradient .nv-stat__icon { background: rgba(255,255,255,.18); color: #fff; }
+.nv-stat--white {
+  background: var(--nv-surface);
+  border: 1px solid var(--nv-border-2);
+  box-shadow: var(--nv-shadow-soft);
+}
+
+/* ============================================================
+   Data tables — unified anatomy + mobile horizontal scroll
+   ============================================================ */
+.nv-tablewrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.nv-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+}
+.nv-table th {
+  text-align: start;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--nv-text-faint);
+  border-bottom: 1px solid var(--nv-border);
+  white-space: nowrap;
+}
+.nv-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--nv-border);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--nv-text-2);
+  vertical-align: middle;
+}
+.nv-table tbody tr:last-child td { border-bottom: none; }
+.nv-table tbody tr { transition: background .12s ease; }
+.nv-table tbody tr:hover { background: var(--nv-frame); }
+
+/* Person cell: rounded-square avatar + name */
+.nv-personcell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.nv-personcell strong {
+  color: var(--nv-text);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   Badges — one pill shape, semantic tones
+   ============================================================ */
+.nv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--nv-r-pill);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.nv-badge--purple { background: var(--nv-surface-3); color: var(--nv-primary); }
+.nv-badge--success { background: #e7f6ed; color: #16a34a; }
+.nv-badge--warn { background: #fdf0db; color: #d97706; }
+.nv-badge--danger { background: #fbe9e9; color: #dc2626; }
+.nv-badge--info { background: #e8eefc; color: #2563eb; }
+.nv-badge--neutral { background: var(--nv-surface-2); color: var(--nv-text-soft); }
+.nv-badge--cream { background: var(--nv-cream); color: #7a6c14; }
+
+/* Dashed "add new" button (reference exam builder) */
+.nv-btn--dashed {
+  background: transparent;
+  border: 1.5px dashed #cbbce4;
+  color: var(--nv-text-soft);
+  font-weight: 600;
+}
+.nv-btn--dashed:hover { border-color: var(--nv-light); color: var(--nv-primary); }
+.nv-btn--danger { background: #fbe9e9; color: #dc2626; }
+.nv-btn--danger:hover { background: #f6d9d9; }
+
+/* Reference-style list row (attendance/leaderboard anatomy) */
+.nv-listrow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: var(--nv-r-md);
+  background: var(--nv-frame);
+  border: 1px solid #f3effa;
+}
+
+/* ============================================================
+   Responsive — tablet & mobile (Kids screens unaffected: none
+   of these classes are used inside .nk-scope)
+   ============================================================ */
+
+/* Off-canvas drawer state */
+.nv-drawer-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(42, 31, 56, .45);
+  z-index: 110;
+}
+
+@media (max-width: 1023px) {
+  .nv-sidebar {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    height: 100dvh;
+    transform: translateX(-110%);
+    transition: transform .25s ease;
+    box-shadow: none;
+  }
+  [dir="rtl"] .nv-sidebar { transform: translateX(110%); }
+  .nv-shell.drawer-open .nv-sidebar { transform: none; box-shadow: 0 0 60px rgba(40,20,60,.3); }
+  .nv-shell.drawer-open .nv-drawer-overlay { display: block; }
+
+  .nv-burger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: var(--nv-r-md);
+    background: var(--nv-surface-2);
+    color: var(--nv-text-muted);
+    cursor: pointer;
+    flex: none;
+  }
+
+  .nv-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .nv-stats { grid-template-columns: 1fr; }
+  .nv-search { max-width: none; }
+  .nv-role-pill span.nv-role-label { display: none; }
+  .nv-page-title { font-size: 19px; }
+  /* comfortable touch targets */
+  .nv-btn { min-height: 44px; }
+  .nv-input { min-height: 44px; }
+}
+
+/* Loading spinner */
+.nv-spinner {
+  width: 38px;
+  height: 38px;
+  border: 4px solid var(--nv-border-2);
+  border-top-color: var(--nv-primary);
+  border-radius: 50%;
+  animation: nvSpin .8s linear infinite;
+}
+@keyframes nvSpin { to { transform: rotate(360deg); } }
+
+/* Generic responsive grids used across dashboards */
+.nv-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; min-width: 0; }
+.nv-grid-split { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; min-width: 0; }
+@media (max-width: 900px) {
+  .nv-grid-2, .nv-grid-split { grid-template-columns: 1fr; }
+}
