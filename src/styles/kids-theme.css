@@ -94,10 +94,62 @@
   50% { box-shadow: 0 0 40px 14px rgba(250,199,117,.8); }
 }
 
+/* ---- Polish-pass motion (same identity, used for entrances/ambience) ---- */
+
+@keyframes nkFadeInUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes nkPopIn {
+  0% { opacity: 0; transform: scale(.4); }
+  70% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes nkTwinkle {
+  0%, 100% { opacity: .12; transform: scale(.7); }
+  50% { opacity: .8; transform: scale(1); }
+}
+
+@keyframes nkDrift {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(26px); }
+}
+
+@keyframes nkFloat {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-12px) rotate(4deg); }
+}
+
+@keyframes nkRaySpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes nkWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+
 /* Utility animation hooks */
 .nk-anim-bob { animation: nkBob 1.6s ease-in-out infinite; }
 .nk-anim-glow { animation: nkGlow 2.2s ease-in-out infinite; }
 .nk-anim-sparkle { animation: nkSparkle 2.4s ease-in-out infinite; }
+
+/* Staggered entrances: give the element .nk-enter + inline animationDelay */
+.nk-enter { animation: nkFadeInUp .5s cubic-bezier(.2,.9,.3,1) both; }
+.nk-enter-pop { animation: nkPopIn .45s cubic-bezier(.2,1.4,.4,1) both; }
+
+/* Respect users who turn animations off */
+@media (prefers-reduced-motion: reduce) {
+  .nk-scope *, .nk-scope *::before, .nk-scope *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
 
 /* ============================================================
    Layout scaffold — phone-first 390px column like every screen
@@ -127,6 +179,27 @@
   background-image: repeating-conic-gradient(rgba(127,119,221,.045) 0 25%, transparent 0 50%);
   background-size: 44px 44px;
   pointer-events: none;
+}
+
+/* Soft ambient glows layered over the dark bg (night-sky depth) */
+.nk-checker::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(420px 300px at 78% -60px, rgba(250,199,117,.10), transparent 70%),
+    radial-gradient(380px 320px at 12% 32%, rgba(127,119,221,.12), transparent 70%),
+    radial-gradient(460px 380px at 88% 78%, rgba(127,119,221,.08), transparent 70%);
+  pointer-events: none;
+}
+
+/* Tiny twinkling star (starfield ambience — position/delay set inline) */
+.nk-twinkle {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--nk-lavender);
+  pointer-events: none;
+  animation: nkTwinkle 3s ease-in-out infinite;
 }
 
 /* ============================================================
@@ -276,6 +349,15 @@
 .nk-island--done { border: 3px solid rgba(250,199,117,.55); }
 .nk-island--locked { background: var(--nk-bg-3); opacity: .6; box-shadow: none; }
 
+/* Island hover: lift + gold rim glow */
+.nk-island {
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.nk-island:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 36px rgba(0,0,0,.5), 0 0 0 2px rgba(250,199,117,.35);
+}
+
 .nk-badge {
   background: var(--nk-gold);
   color: var(--nk-bg);
@@ -326,6 +408,10 @@
   justify-content: center;
   border-style: solid;
 }
+
+/* Node hovers (smooth, tactile) */
+.nk-node-done, .nk-node-current { transition: transform .15s ease; }
+.nk-node-done:hover, .nk-node-current:hover { transform: scale(1.08); }
 
 .nk-node-label {
   font-family: var(--nk-font);
@@ -394,6 +480,8 @@
 }
 .nk-apple:active { cursor: grabbing; }
 .nk-apple:focus-visible { outline: 3px solid var(--nk-accent); outline-offset: 3px; }
+/* no transition here — it would lag dnd-kit's live drag transform */
+.nk-apple:not(:disabled):hover { transform: scale(1.12) rotate(-5deg); }
 .nk-apple__shine {
   position: absolute;
   left: 8px;

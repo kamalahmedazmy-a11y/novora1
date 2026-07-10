@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import KidsHeader from '../../components/kids/KidsHeader';
-import { KidsLogo, Sparkle, KidsAvatar } from '../../components/kids/KidsBits';
+import KidsBottomNav from '../../components/kids/KidsBottomNav';
+import { KidsLogo, Sparkle, KidsAvatar, StarField } from '../../components/kids/KidsBits';
 import { KIDS_AVATARS } from '../../constants/kids';
 
 // Character picker. On FIRST login (?first=1) it takes over before anything
@@ -42,9 +43,7 @@ const KidsAvatarPicker = () => {
     return (
         <div className="nk-scope" dir={dir}>
             <div className="nk-page nk-checker">
-                <Sparkle size={12} style={{ position: 'absolute', insetInlineStart: 40, top: 160, animation: 'nkSparkle 3s ease-in-out infinite' }} />
-                <Sparkle size={10} style={{ position: 'absolute', insetInlineEnd: 44, top: 260, animation: 'nkSparkle 2.4s ease-in-out .8s infinite' }} />
-                <Sparkle size={12} style={{ position: 'absolute', insetInlineStart: 70, bottom: 140, animation: 'nkSparkle 3.4s ease-in-out .4s infinite' }} />
+                <StarField count={24} seed={41} />
 
                 {isFirstLogin ? (
                     <div className="nk-topbar"><KidsLogo /></div>
@@ -59,8 +58,8 @@ const KidsAvatarPicker = () => {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: 14, marginTop: 12, position: 'relative' }}>
-                    {KIDS_AVATARS.map(a => (
-                        <div key={a.id} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
+                    {KIDS_AVATARS.map((a, i) => (
+                        <div key={a.id} className="nk-enter-pop" style={{ animationDelay: `${120 + i * 70}ms`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
                             <button
                                 className={`nk-avatar-option ${selected === a.id ? 'selected' : ''}`}
                                 style={{ width: '100%', background: a.img ? 'var(--nk-surface)' : a.bg }}
@@ -82,6 +81,8 @@ const KidsAvatarPicker = () => {
                         {t('kids.avatarSaved')}
                     </p>
                 )}
+
+                {!isFirstLogin && <KidsBottomNav />}
             </div>
         </div>
     );

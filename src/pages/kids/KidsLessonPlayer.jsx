@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
-import { KidsLogo, Star, Sparkle, KidsAvatar } from '../../components/kids/KidsBits';
+import { KidsLogo, Star, Sparkle, KidsAvatar, Butterfly, SunRays, Flower } from '../../components/kids/KidsBits';
 import activityRegistry from '../../components/kids/activities';
 
 // The exact winding progress path from screen_1a (phone, 350×88).
@@ -10,7 +10,8 @@ const PROGRESS_PATH = 'M14 68 C 66 18, 118 86, 175 48 C 224 16, 258 80, 336 32';
 const PATH_W = 350;
 const PATH_H = 88;
 
-// Confetti pieces of screen_1b (position/size/color/delay are literal).
+// Confetti pieces of screen_1b (the first 7 are literal from the reference;
+// the rest densify the shower at staggered heights for a fuller celebration).
 const CONFETTI = [
     { left: 30, top: 90, w: 10, h: 10, bg: '#FAC775', r: 3, dur: '2.6s', delay: '0s' },
     { left: 80, top: 70, w: 8, h: 14, bg: '#7F77DD', r: 3, dur: '3.1s', delay: '.4s' },
@@ -19,6 +20,12 @@ const CONFETTI = [
     { left: 255, top: 65, w: 8, h: 14, bg: '#7F77DD', r: 3, dur: '3.3s', delay: '1.2s' },
     { left: 310, top: 85, w: 9, h: 9, bg: '#FAC775', r: '50%', dur: '2.9s', delay: '.6s' },
     { left: 350, top: 75, w: 8, h: 12, bg: '#3a1d6e', r: 3, dur: '3s', delay: '1.6s' },
+    { left: 55, top: 240, w: 7, h: 12, bg: '#E3A44C', r: 3, dur: '2.7s', delay: '.8s' },
+    { left: 110, top: 300, w: 8, h: 8, bg: '#7F77DD', r: '50%', dur: '3.2s', delay: '1.4s' },
+    { left: 175, top: 260, w: 9, h: 13, bg: '#FAC775', r: 3, dur: '2.5s', delay: '.3s' },
+    { left: 235, top: 320, w: 7, h: 7, bg: '#3a1d6e', r: '50%', dur: '3.4s', delay: '1.9s' },
+    { left: 295, top: 280, w: 8, h: 13, bg: '#E3A44C', r: 3, dur: '2.8s', delay: '.5s' },
+    { left: 340, top: 250, w: 7, h: 10, bg: '#7F77DD', r: 3, dur: '3.1s', delay: '1.1s' },
 ];
 
 // Winding step-progress path with stars at each step and the student's
@@ -231,12 +238,42 @@ const KidsLessonPlayer = () => {
                 ) : (
                     <>
                         {/* farm stage (1a) */}
-                        <div className="nk-stage">
+                        <div className="nk-stage nk-enter">
+                            {/* sky: sun with slow rays + drifting clouds + far birds */}
+                            <SunRays size={110} style={{ top: -2, right: 2 }} />
                             <div className="nk-sun" />
-                            <div className="nk-cloud" style={{ top: 36, left: 28, width: 78, height: 24, opacity: .9 }} />
-                            <div className="nk-cloud" style={{ top: 70, left: 110, width: 52, height: 18, opacity: .7 }} />
+                            <div className="nk-cloud" style={{ top: 36, left: 28, width: 78, height: 24, opacity: .9, animation: 'nkDrift 11s ease-in-out infinite' }} />
+                            <div className="nk-cloud" style={{ top: 70, left: 110, width: 52, height: 18, opacity: .7, animation: 'nkDrift 14s ease-in-out 2s infinite' }} />
+                            <div className="nk-cloud" style={{ top: 20, left: 180, width: 44, height: 15, opacity: .55, animation: 'nkDrift 17s ease-in-out 4s infinite' }} />
+                            <svg width="46" height="18" viewBox="0 0 46 18" style={{ position: 'absolute', top: 52, left: 210, opacity: .55, animation: 'nkDrift 13s ease-in-out 1s infinite' }} aria-hidden="true">
+                                <path d="M2 12 Q8 4 14 12 M18 9 Q24 1 30 9 M32 14 Q38 6 44 14" stroke="#3a1d6e" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+                            </svg>
+
                             <div className="nk-hill nk-hill--near" style={{ bottom: -90, left: -70, width: 340, height: 220 }} />
                             <div className="nk-hill nk-hill--far" style={{ bottom: -110, right: -80, width: 360, height: 230 }} />
+
+                            {/* meadow details: dot-flowers + tufts of grass on the hills */}
+                            <Flower style={{ left: 30, bottom: 84 }} />
+                            <Flower style={{ left: 140, bottom: 52 }} />
+                            <Flower style={{ right: 60, bottom: 66 }} />
+                            <Flower style={{ right: 150, bottom: 34 }} />
+                            <svg width="22" height="12" viewBox="0 0 22 12" style={{ position: 'absolute', left: 88, bottom: 60 }} aria-hidden="true">
+                                <path d="M3 12 Q4 4 6 2 M9 12 Q10 3 11 1 M15 12 Q16 5 19 3" stroke="oklch(0.62 0.11 142)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+                            </svg>
+                            <svg width="22" height="12" viewBox="0 0 22 12" style={{ position: 'absolute', right: 110, bottom: 46 }} aria-hidden="true">
+                                <path d="M3 12 Q4 4 6 2 M9 12 Q10 3 11 1 M15 12 Q16 5 19 3" stroke="oklch(0.62 0.11 142)" strokeWidth="2.2" fill="none" strokeLinecap="round" />
+                            </svg>
+
+                            {/* white picket fence along the near hill */}
+                            <div style={{ position: 'absolute', left: 14, bottom: 92, display: 'flex', gap: 10, alignItems: 'flex-end', opacity: .9 }} aria-hidden="true">
+                                {[0, 1, 2, 3].map(i => (
+                                    <div key={i} style={{ width: 7, height: 26 - (i % 2) * 3, background: '#fff', borderRadius: '4px 4px 2px 2px', boxShadow: '0 3px 5px rgba(26,9,51,.12)' }} />
+                                ))}
+                                <div style={{ position: 'absolute', left: -2, top: 7, width: 62, height: 5, background: '#fff', borderRadius: 3 }} />
+                            </div>
+
+                            {/* butterfly fluttering in the open sky */}
+                            <Butterfly style={{ left: 148, top: 128 }} />
 
                             {/* barn */}
                             <div style={{ position: 'absolute', left: 26, bottom: 118, width: 96, height: 76, background: '#7F77DD', borderRadius: 10, boxShadow: '0 10px 18px rgba(26,9,51,.18)' }}>
@@ -269,7 +306,7 @@ const KidsLessonPlayer = () => {
                         </div>
 
                         {/* instruction bar (1a) */}
-                        <div className="nk-instruction">
+                        <div className="nk-instruction nk-enter" style={{ animationDelay: '140ms' }}>
                             <div className="nk-round-gold" style={{ width: 52, height: 52, flex: 'none' }}>
                                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
                                     <path d="M4 9.5h3.5L13 4.8v14.4L7.5 14.5H4z" fill="#1a0933" />
@@ -281,7 +318,7 @@ const KidsLessonPlayer = () => {
                         </div>
 
                         {/* bottom bar: Repeat / Next (1a) */}
-                        <div style={{ flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px 0' }}>
+                        <div className="nk-enter" style={{ animationDelay: '220ms', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 12px 0' }}>
                             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
                                 <button className="nk-round-outline" style={{ width: 68, height: 68 }} onClick={restart}>
                                     <svg width="28" height="28" viewBox="0 0 24 24" fill="none">

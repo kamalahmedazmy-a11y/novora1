@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { kidsAvatarById } from '../../constants/kids';
 
 /* Small shared pieces of the Kids design language, kept together so every
@@ -30,6 +30,80 @@ export const Sparkle = ({ size = 14, style }) => (
     <div style={style}>
         <svg width={size} height={size} viewBox="0 0 24 24">
             <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" fill="#FAC775" />
+        </svg>
+    </div>
+);
+
+// Ambient night-sky starfield for the dark screens: tiny twinkling dots +
+// a few gold sparkles, deterministic per `seed` so layouts don't reshuffle
+// on re-render.
+export const StarField = ({ count = 18, seed = 1 }) => {
+    const stars = useMemo(() => {
+        let s = seed;
+        const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+        return Array.from({ length: count }, (_, i) => ({
+            left: `${4 + rnd() * 92}%`,
+            top: `${3 + rnd() * 92}%`,
+            size: 2 + Math.round(rnd() * 3),
+            delay: `${(rnd() * 4).toFixed(2)}s`,
+            dur: `${(2.2 + rnd() * 2.6).toFixed(2)}s`,
+            gold: i % 5 === 0,
+        }));
+    }, [count, seed]);
+
+    return (
+        <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }} aria-hidden="true">
+            {stars.map((st, i) => st.gold ? (
+                <Sparkle
+                    key={i}
+                    size={8 + st.size * 2}
+                    style={{ position: 'absolute', left: st.left, top: st.top, animation: `nkSparkle ${st.dur} ease-in-out ${st.delay} infinite` }}
+                />
+            ) : (
+                <span
+                    key={i}
+                    className="nk-twinkle"
+                    style={{ left: st.left, top: st.top, width: st.size, height: st.size, animationDelay: st.delay, animationDuration: st.dur }}
+                />
+            ))}
+        </div>
+    );
+};
+
+// Little butterfly fluttering over the farm stage (brand colors).
+export const Butterfly = ({ style }) => (
+    <div style={{ position: 'absolute', animation: 'nkFloat 4.5s ease-in-out infinite', pointerEvents: 'none', ...style }} aria-hidden="true">
+        <svg width="26" height="22" viewBox="0 0 26 22">
+            <ellipse cx="8" cy="9" rx="7" ry="8" fill="#7F77DD" opacity=".85" transform="rotate(-18 8 9)" />
+            <ellipse cx="18" cy="9" rx="7" ry="8" fill="#FAC775" opacity=".9" transform="rotate(18 18 9)" />
+            <rect x="12" y="3" width="2.4" height="15" rx="1.2" fill="#3a1d6e" />
+        </svg>
+    </div>
+);
+
+// Soft rotating rays behind the sun (very slow, subtle).
+export const SunRays = ({ size = 110, style }) => (
+    <div style={{ position: 'absolute', width: size, height: size, animation: 'nkRaySpin 26s linear infinite', pointerEvents: 'none', opacity: .5, ...style }} aria-hidden="true">
+        <svg width={size} height={size} viewBox="0 0 110 110">
+            <g stroke="#FAC775" strokeWidth="4" strokeLinecap="round" opacity=".8">
+                <line x1="55" y1="2" x2="55" y2="16" /><line x1="55" y1="94" x2="55" y2="108" />
+                <line x1="2" y1="55" x2="16" y2="55" /><line x1="94" y1="55" x2="108" y2="55" />
+                <line x1="18" y1="18" x2="28" y2="28" /><line x1="82" y1="82" x2="92" y2="92" />
+                <line x1="92" y1="18" x2="82" y2="28" /><line x1="28" y1="82" x2="18" y2="92" />
+            </g>
+        </svg>
+    </div>
+);
+
+// Tiny dot-flower for the hills (gold heart + white petals).
+export const Flower = ({ style }) => (
+    <div style={{ position: 'absolute', pointerEvents: 'none', ...style }} aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 16 16">
+            <circle cx="8" cy="3.5" r="2.6" fill="#fff" opacity=".95" />
+            <circle cx="12.5" cy="8" r="2.6" fill="#fff" opacity=".95" />
+            <circle cx="8" cy="12.5" r="2.6" fill="#fff" opacity=".95" />
+            <circle cx="3.5" cy="8" r="2.6" fill="#fff" opacity=".95" />
+            <circle cx="8" cy="8" r="2.4" fill="#FAC775" />
         </svg>
     </div>
 );

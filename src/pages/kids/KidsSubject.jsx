@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import KidsHeader from '../../components/kids/KidsHeader';
-import { KidsAvatar, Star, Sparkle, NodeCheck, NodePlay, NodeLock } from '../../components/kids/KidsBits';
+import { KidsAvatar, Star, Sparkle, NodeCheck, NodePlay, NodeLock, StarField } from '../../components/kids/KidsBits';
 import chestClosed from '../../assets/kids/chest_closed.png';
 import chestOpen from '../../assets/kids/chest_open.png';
 
@@ -119,10 +119,7 @@ const KidsSubject = () => {
     return (
         <div className="nk-scope" dir={dir}>
             <div className="nk-page nk-checker">
-                <Sparkle size={10} style={{ position: 'absolute', insetInlineStart: 40, top: 200, animation: 'nkSparkle 3s ease-in-out infinite' }} />
-                <Sparkle size={12} style={{ position: 'absolute', insetInlineEnd: 36, top: 320, animation: 'nkSparkle 2.4s ease-in-out .8s infinite' }} />
-                <Sparkle size={10} style={{ position: 'absolute', insetInlineStart: 60, top: 480, animation: 'nkSparkle 3.5s ease-in-out 1.4s infinite' }} />
-                <Sparkle size={10} style={{ position: 'absolute', insetInlineEnd: 60, top: 560, animation: 'nkSparkle 2.8s ease-in-out .3s infinite' }} />
+                <StarField count={26} seed={13} />
 
                 <KidsHeader />
 
@@ -165,7 +162,7 @@ const KidsSubject = () => {
                             </span>
                         </div>
 
-                        {/* stations */}
+                        {/* stations (pop in bottom-to-top, like walking the trail) */}
                         {stations.map((s, i) => {
                             const p = points[i];
                             if (!p) return null;
@@ -181,6 +178,7 @@ const KidsSubject = () => {
                                         opacity: s.state === 'locked' ? 0.45 : 1,
                                     }}
                                 >
+                                  <div className="nk-enter-pop" style={{ animationDelay: `${120 + i * 130}ms`, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 5 }}>
                                     {s.state === 'done' && (
                                         <button className="nk-node-done" onClick={s.onOpen}><NodeCheck /></button>
                                     )}
@@ -195,17 +193,20 @@ const KidsSubject = () => {
                                     <span className={`nk-node-label ${s.state === 'current' ? 'nk-node-label--current' : ''} ${s.state === 'locked' ? 'nk-node-label--locked' : ''}`}>
                                         {s.title}
                                     </span>
+                                  </div>
                                 </div>
                             );
                         })}
 
-                        {/* the student's avatar standing at their exact progress spot */}
+                        {/* the student's avatar standing at their exact progress spot —
+                            left/top transition makes it "walk" when progress changes */}
                         {avatarAnchor && (
                             <div style={{
                                 position: 'absolute',
                                 left: `calc(${(avatarAnchor.x / VIEW_W) * 100}% + ${avatarSide}px)`,
                                 top: `${(avatarAnchor.y / VIEW_H) * 100}%`,
                                 transform: 'translate(-50%,-70%)',
+                                transition: 'left .9s cubic-bezier(.5,0,.3,1), top .9s cubic-bezier(.5,0,.3,1)',
                             }}>
                                 <KidsAvatar avatarId={user?.avatarId} size={52} bob />
                             </div>

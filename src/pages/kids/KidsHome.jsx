@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import KidsHeader from '../../components/kids/KidsHeader';
 import KidsBottomNav from '../../components/kids/KidsBottomNav';
-import { KidsAvatar, Star, Sparkle, NodeCheck, NodePlay } from '../../components/kids/KidsBits';
+import { KidsAvatar, Star, Sparkle, NodeCheck, NodePlay, StarField } from '../../components/kids/KidsBits';
 import chestClosed from '../../assets/kids/chest_closed.png';
 import chestOpen from '../../assets/kids/chest_open.png';
 
@@ -44,14 +44,11 @@ const KidsHome = () => {
     return (
         <div className="nk-scope" dir={dir}>
             <div className="nk-page nk-checker">
-                {/* sparkles scattered like 1d's backdrop */}
-                <Sparkle size={10} style={{ position: 'absolute', insetInlineStart: 40, top: 200, animation: 'nkSparkle 3s ease-in-out infinite' }} />
-                <Sparkle size={12} style={{ position: 'absolute', insetInlineEnd: 36, top: 320, animation: 'nkSparkle 2.4s ease-in-out .8s infinite' }} />
-                <Sparkle size={10} style={{ position: 'absolute', insetInlineStart: 60, top: 480, animation: 'nkSparkle 3.5s ease-in-out 1.4s infinite' }} />
+                <StarField count={22} seed={7} />
 
                 <KidsHeader />
 
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div className="nk-enter" style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                         <h1 className="nk-h1" style={{ fontSize: 32 }}>{t('kids.hi')}, {user?.name?.split(' ')[0]}!</h1>
                         <p className="nk-sub nk-sub--gold">{t('kids.subjectsTitle')}</p>
@@ -60,7 +57,7 @@ const KidsHome = () => {
                 </div>
 
                 {/* weekly star meter (1d) */}
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--nk-surface)', borderRadius: 20, padding: '14px 16px' }}>
+                <div className="nk-enter" style={{ animationDelay: '90ms', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--nk-surface)', borderRadius: 20, padding: '14px 16px', boxShadow: '0 12px 28px rgba(0,0,0,.35)' }}>
                     {Array.from({ length: WEEKLY_METER_SLOTS }).map((_, i) => (
                         i < Math.min(stars.weekly, WEEKLY_METER_SLOTS)
                             ? <Star key={i} size={27} />
@@ -82,8 +79,8 @@ const KidsHome = () => {
                         return (
                             <div
                                 key={s._id}
-                                className={`nk-island ${allDone ? 'nk-island--done' : ''}`}
-                                style={{ cursor: 'pointer' }}
+                                className={`nk-island nk-enter ${allDone ? 'nk-island--done' : ''}`}
+                                style={{ cursor: 'pointer', animationDelay: `${180 + subjects.indexOf(s) * 110}ms` }}
                                 onClick={() => navigate(`/kids/subject/${s._id}`)}
                             >
                                 {allDone && (

@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useLocale } from '../../context/LocaleContext';
 import KidsHeader from '../../components/kids/KidsHeader';
 import KidsBottomNav from '../../components/kids/KidsBottomNav';
-import { Star, Sparkle, KidsAvatar } from '../../components/kids/KidsBits';
+import { Star, Sparkle, KidsAvatar, StarField } from '../../components/kids/KidsBits';
 
 const KidsLeaderboard = () => {
     const { user } = useAuth();
@@ -27,8 +27,7 @@ const KidsLeaderboard = () => {
     return (
         <div className="nk-scope" dir={dir}>
             <div className="nk-page nk-checker">
-                <Sparkle size={10} style={{ position: 'absolute', insetInlineStart: 40, top: 200, animation: 'nkSparkle 3s ease-in-out infinite' }} />
-                <Sparkle size={12} style={{ position: 'absolute', insetInlineEnd: 36, top: 340, animation: 'nkSparkle 2.4s ease-in-out .8s infinite' }} />
+                <StarField count={22} seed={29} />
 
                 <KidsHeader />
 
@@ -40,9 +39,13 @@ const KidsLeaderboard = () => {
                     <p style={{ textAlign: 'center', color: 'var(--nk-accent)', fontWeight: 800 }}>{t('kids.leaderboardEmpty')}</p>
                 ) : (
                     <div style={{ position: 'relative' }}>
-                        {rankings.map((r, i) => (
-                            <div key={r.userId} className={`nk-row ${r.isTop ? 'top' : ''} ${r.isCurrentUser ? 'me' : ''}`}>
-                                <span className="nk-row__rank">{i + 1}</span>
+                        {rankings.map((r, i) => {
+                            const medal = i === 1 ? { background: '#c9cedb', color: '#2a3140', boxShadow: '0 4px 0 #8E97A3' }
+                                : i === 2 ? { background: '#e0a468', color: '#4a2f10', boxShadow: '0 4px 0 #B97A3A' }
+                                : undefined;
+                            return (
+                            <div key={r.userId} className={`nk-row nk-enter ${r.isTop ? 'top' : ''} ${r.isCurrentUser ? 'me' : ''}`} style={{ animationDelay: `${i * 80}ms` }}>
+                                <span className="nk-row__rank" style={medal}>{i + 1}</span>
                                 <KidsAvatar avatarId={r.avatarId} size={38} bob={r.isTop} />
                                 <span style={{ flex: 1, fontWeight: 800, fontSize: 17, color: 'var(--nk-lavender)' }}>
                                     {r.name} {r.isCurrentUser ? t('kids.you') : ''}
@@ -52,7 +55,8 @@ const KidsLeaderboard = () => {
                                     <span style={{ fontWeight: 800, fontSize: 17, color: 'var(--nk-gold)' }}>{r.stars}</span>
                                 </div>
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
 
